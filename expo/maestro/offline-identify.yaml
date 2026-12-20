@@ -1,0 +1,25 @@
+appId: network.betterrewards.sample.expo
+---
+# Run with the network off (runner's job): New user -> Identify must fail
+# with network_error and stay pending (no binding written yet).
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "identify-button"
+    timeout: 60000
+- tapOn:
+    id: "new-user-button"
+- tapOn:
+    id: "identify-button"
+- extendedWaitUntil:
+    visible:
+      id: "identify-result"
+      text: ".*network_error.*"
+    timeout: 30000

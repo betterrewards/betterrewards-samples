@@ -1,0 +1,42 @@
+appId: network.betterrewards.sample.expo
+---
+# Kill and relaunch: click id, partner and user id survive in secure storage.
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Bob$"
+    timeout: 60000
+- assertVisible:
+    id: "click-id"
+    text: "^clk_[0-9a-f]{32}$"
+- assertVisible:
+    id: "stored-user-id"
+    text: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+- stopApp
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Bob$"
+    timeout: 60000
+- assertVisible:
+    id: "click-id"
+    text: "^clk_[0-9a-f]{32}$"
+- assertVisible:
+    id: "stored-user-id"
+    text: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"

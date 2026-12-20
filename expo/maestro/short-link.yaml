@@ -1,0 +1,25 @@
+appId: network.betterrewards.sample.expo
+---
+# The runner has already opened the bob link (Android App Link
+# https://go.example.test/bob, or iOS brsample://?via=bob). The app should
+# have recorded the click and show partner Bob.
+# simctl openurl may show a SpringBoard "Open in BR Sample?" prompt first.
+- tapOn:
+    text: "^Open$"
+    optional: true
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Bob$"
+    timeout: 60000
+- assertVisible:
+    id: "click-id"
+    text: "^clk_[0-9a-f]{32}$"

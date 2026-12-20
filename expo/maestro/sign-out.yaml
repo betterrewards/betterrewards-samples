@@ -1,0 +1,28 @@
+appId: network.betterrewards.sample.expo
+---
+# Sign out (clearAttribution): click id and referral are cleared locally.
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- swipe:
+    direction: DOWN
+    duration: 500
+- extendedWaitUntil:
+    visible:
+      id: "sign-out-button"
+    timeout: 60000
+- tapOn:
+    id: "sign-out-button"
+- extendedWaitUntil:
+    visible:
+      id: "click-id"
+      text: "^none$"
+    timeout: 30000
+- assertVisible:
+    id: "referral-partner"
+    text: "^none$"

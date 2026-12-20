@@ -1,0 +1,43 @@
+appId: network.betterrewards.sample.expo
+---
+# Run after the network is back: Refresh retries the pending identify, and
+# an explicit Identify now succeeds.
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+# tapOn scrolls the Misc section into view; a visible-assert would not.
+- extendedWaitUntil:
+    visible:
+      id: "click-id"
+    timeout: 60000
+- swipe:
+    direction: UP
+    duration: 500
+- swipe:
+    direction: UP
+    duration: 500
+- tapOn:
+    id: "refresh-button"
+- extendedWaitUntil:
+    visible:
+      id: "refresh-result"
+      text: "^refreshed$"
+    timeout: 30000
+- swipe:
+    direction: DOWN
+    duration: 500
+- swipe:
+    direction: DOWN
+    duration: 500
+- tapOn:
+    id: "identify-button"
+- extendedWaitUntil:
+    visible:
+      id: "identify-result"
+      text: ".*\"ok\":true.*"
+    timeout: 30000

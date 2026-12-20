@@ -1,0 +1,42 @@
+appId: network.betterrewards.sample.expo
+---
+# New user -> enter the partner code "alice" -> Apply -> ok, partner shown.
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "click-id"
+    timeout: 120000
+- tapOn:
+    id: "new-user-button"
+- tapOn:
+    id: "code-input"
+- inputText: "alice"
+- hideKeyboard
+- tapOn:
+    id: "apply-code-button"
+- extendedWaitUntil:
+    visible:
+      id: "apply-result"
+      text: "^ok .*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Alice$"
+    timeout: 30000
+- assertVisible:
+    id: "click-id"
+    text: "^clk_[0-9a-f]{32}$"
+- assertVisible:
+    id: "referral-discount"
+    text: "20% forever"
+- assertVisible:
+    id: "stored-user-id"
+    text: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"

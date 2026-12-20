@@ -1,0 +1,33 @@
+appId: network.betterrewards.sample.expo
+---
+# getPurchaseAttribution + the store account ids derived from the click id:
+# Google Play obfuscated id is the 36-char click id, the Apple token is a UUID.
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+# tapOn scrolls the Purchase params section into view; a visible-assert would not.
+- extendedWaitUntil:
+    visible:
+      id: "click-id"
+    timeout: 60000
+- swipe:
+    direction: UP
+    duration: 500
+- tapOn:
+    id: "get-purchase-button"
+- extendedWaitUntil:
+    visible:
+      id: "google-obfuscated-id"
+      text: "^clk_[0-9a-f]{32}$"
+    timeout: 30000
+- assertVisible:
+    id: "apple-token"
+    text: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+- assertVisible:
+    id: "purchase-offer-id"
+    text: "^sample-offer$"

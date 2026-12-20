@@ -1,0 +1,59 @@
+appId: network.betterrewards.sample.expo
+---
+# Android only. The runner passes a Play-style referrer string carrying a
+# real click id (created through POST /api/track/click) as --env REFERRER.
+# captureInstallReferrer(string) exercises the JS parsing path, stores the
+# click id, and binds the new user to it.
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "new-user-button"
+    timeout: 60000
+- tapOn:
+    id: "new-user-button"
+- tapOn:
+    id: "identify-button"
+- extendedWaitUntil:
+    visible:
+      id: "identify-result"
+      text: ".*\"ok\":true.*"
+    timeout: 30000
+- swipe:
+    direction: UP
+    duration: 500
+- swipe:
+    direction: UP
+    duration: 500
+- swipe:
+    direction: UP
+    duration: 500
+- tapOn:
+    id: "install-referrer-input"
+- inputText: "${REFERRER}"
+- hideKeyboard
+- tapOn:
+    id: "capture-referrer-button"
+- extendedWaitUntil:
+    visible:
+      id: "install-referrer-result"
+      text: "^clk_[0-9a-f]{32}$"
+    timeout: 30000
+- swipe:
+    direction: DOWN
+    duration: 500
+- swipe:
+    direction: DOWN
+    duration: 500
+- swipe:
+    direction: DOWN
+    duration: 500
+- assertVisible:
+    id: "click-id"
+    text: "^clk_[0-9a-f]{32}$"

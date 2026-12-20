@@ -1,0 +1,24 @@
+appId: network.betterrewards.sample.expo
+---
+# iOS only: the runner opened brsample://?betterrewards_referral=<clk id>.
+# The stored click id must be that id's partner (Bob from the DB check).
+# simctl openurl may show a SpringBoard "Open in BR Sample?" prompt first.
+- tapOn:
+    text: "^Open$"
+    optional: true
+- launchApp
+# If the Expo dev menu opened over the app, Reload goes back to it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Bob$"
+    timeout: 60000
+- assertVisible:
+    id: "click-id"
+    text: "^clk_[0-9a-f]{32}$"
