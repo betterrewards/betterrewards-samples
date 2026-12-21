@@ -1,0 +1,72 @@
+appId: network.betterrewards.sample.expo
+---
+# Signed in: the same user id goes to BetterRewards and to RevenueCat.
+- launchApp
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "with-account-link"
+    timeout: 60000
+- tapOn:
+    id: "with-account-link"
+# The iOS keychain outlives the app: an earlier run may have left its user signed in.
+- extendedWaitUntil:
+    visible:
+      id: "sign-(in|out)-button"
+      enabled: true
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "sign-out-button"
+    commands:
+      - tapOn:
+          id: "sign-out-button"
+- extendedWaitUntil:
+    visible:
+      id: "user-id"
+      text: "^none$"
+    timeout: 60000
+- tapOn:
+    id: "sign-in-button"
+- extendedWaitUntil:
+    visible:
+      id: "user-id"
+      text: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    timeout: 30000
+- tapOn:
+    id: "code-input"
+- inputText: "bob"
+- hideKeyboard
+- tapOn:
+    id: "apply-code-button"
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Bob$"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "revenuecat-buy-button"
+- extendedWaitUntil:
+    visible:
+      id: "revenuecat-customer"
+      text: "^[0-9a-f]{8}-.*"
+    timeout: 30000
+- tapOn:
+    id: "revenuecat-buy-button"
+# RevenueCat's own Test Store dialog.
+- extendedWaitUntil:
+    visible: "(?i).*valid purchase.*"
+    timeout: 30000
+- tapOn: "(?i).*valid purchase.*"
+- extendedWaitUntil:
+    visible:
+      id: "revenuecat-result"
+      text: "^ok .*"
+    timeout: 30000
