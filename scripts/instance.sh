@@ -69,7 +69,7 @@ public_url() {
   for _ in $(seq 1 60); do
     # The address only works once the tunnel is connected.
     if docker logs "$TUNNEL" 2>&1 | grep -q 'Registered tunnel connection'; then
-      url=$(docker logs "$TUNNEL" 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1)
+      url=$(docker logs "$TUNNEL" 2>&1 | grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' | tail -1)
       echo "$url"
       return
     fi
