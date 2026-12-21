@@ -4,11 +4,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Locator, type Page } from "@playwright/test";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const INSTANCE_SH = join(ROOT, "_internal/local-instance/instance.sh");
-const INSTANCE_ENV = join(ROOT, "_internal/local-instance/.br-local/instance.env");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const INSTANCE_SH = join(ROOT, "scripts/instance.sh");
+const INSTANCE_ENV = join(ROOT, "scripts/.br-local/instance.env");
 
-/** The local instance's public address (../../local-instance/instance.sh writes ../../local-instance/.br-local/instance.env). */
+/** The local instance's public address (scripts/instance.sh writes it to scripts/.br-local/instance.env). */
 export function instanceUrl(): string {
   return /^APP_URL=(.*)$/m.exec(readFileSync(INSTANCE_ENV, "utf8"))![1]!;
 }

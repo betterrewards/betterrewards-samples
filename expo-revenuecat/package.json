@@ -30,8 +30,8 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "instance": "../_internal/local-instance/instance.sh",
-    "instance:stop": "../_internal/local-instance/instance.sh down"
+    "instance": "../scripts/instance.sh",
+    "instance:stop": "../scripts/instance.sh down"
   },
   "private": true,
   "expo": {

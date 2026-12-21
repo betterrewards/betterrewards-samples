@@ -1,7 +1,7 @@
 # RevenueCat flows for run-ios.sh / run-android.sh (sourced, not run). Tests
 # the sample in expo-revenuecat/: buy without an account, then buy signed in, and
 # check both commissions. The webhook and the public tunnel are made and
-# removed by _internal/local-instance/instance.sh, which reads the keys below.
+# removed by scripts/instance.sh, which reads the keys below.
 
 # What the iOS connect step waits for on this app's first screen.
 CONNECT_ID="without-account-link"

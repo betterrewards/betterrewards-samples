@@ -1,12 +1,12 @@
 // Fails when the files that must stay identical differ between the five web samples.
 // The list is from CONTRIBUTING.md ("Copies that must stay identical").
 //
-//   node _internal/tests/check-copies.mjs
+//   node scripts/check-copies.mjs
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SAMPLES = ["nextjs-stripe", "nextjs-paddle", "nextjs-polar", "nextjs-creem", "nextjs-dodo-payments"];
 const IDENTICAL = [
   "app/success/page.tsx",

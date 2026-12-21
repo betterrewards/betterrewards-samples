@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { ROOT, SAMPLES } from "./providers";
 
 // Buys through every web sample with test cards. Needs the local instance running
-// (../../local-instance/instance.sh, or `npm run instance` in a sample) and the keys and ids in
+// (../../scripts/instance.sh, or `npm run instance` in a sample) and the keys and ids in
 // each sample's .env.local (or the environment, which wins). Samples without their settings are
 // skipped; see README.md.
 export default defineConfig({

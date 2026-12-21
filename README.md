@@ -40,8 +40,8 @@ for you when you clone this whole repository next to the main one.
 
 Found a problem, or missing a provider?
 [Open an issue](https://github.com/betterrewards/betterrewards-samples/issues) or send a pull
-request. [CONTRIBUTING.md](CONTRIBUTING.md) explains the layout and how to add a sample. The local
-instance and the tests that buy through every sample are in [`_internal/`](_internal).
+request. [CONTRIBUTING.md](CONTRIBUTING.md) explains the layout and how to add a sample.
+[`tests/`](tests) buys through every sample.
 
 ## License
 

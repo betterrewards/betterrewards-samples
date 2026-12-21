@@ -8,8 +8,8 @@
     "start": "next start --port 3531",
     "typecheck": "next typegen && tsc --noEmit",
     "setup": "node --env-file-if-exists=.env.local scripts/setup.mjs",
-    "instance": "../_internal/local-instance/instance.sh",
-    "instance:stop": "../_internal/local-instance/instance.sh down"
+    "instance": "../scripts/instance.sh",
+    "instance:stop": "../scripts/instance.sh down"
   },
   "dependencies": {
     "next": "16.5.3",

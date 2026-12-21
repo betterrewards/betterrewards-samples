@@ -5,7 +5,7 @@ itself, on an Android emulator and an iOS simulator. It is not a sample to copy:
 one debug screen carries a control and a value for every SDK feature under test
 (typed referral codes, short links, install referrer, purchase params, sign-out,
 the pending-identify retry), each with a stable `testID` for the Maestro flows
-in [`../mobile`](../mobile/README.md), which also says how to run them.
+in [`..`](../README.md), which also says how to run them.
 
 | Item | Value |
 | --- | --- |

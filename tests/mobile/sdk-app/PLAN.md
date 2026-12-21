@@ -8,7 +8,7 @@
 2. 原生模块实际可用：Install Referrer 读取、`expo-secure-store` 持久化。
 3. 真实链路：短链 → 打开 App → 点击入库 → `identify` 绑定 → 用 `appAccountToken` / `obfuscatedAccountId` 购买 → 实例把佣金记给推广者。
 
-阶段 1（Android 模拟器）和阶段 2（iOS 模拟器）已经完成：Maestro 流程在 `_internal/tests/mobile/flows/sdk/`，由 `_internal/tests/mobile/run-android.sh sdk` 和 `_internal/tests/mobile/run-ios.sh sdk` 构建本 App、跑流程并查库核对。本 App 只保留 SDK 测试用的调试页；通过 RevenueCat 卖订阅是 `expo-revenuecat/` 目录的独立示例，不在这里。
+阶段 1（Android 模拟器）和阶段 2（iOS 模拟器）已经完成：Maestro 流程在 `tests/mobile/flows/sdk/`，由 `tests/mobile/run-android.sh sdk` 和 `tests/mobile/run-ios.sh sdk` 构建本 App、跑流程并查库核对。本 App 只保留 SDK 测试用的调试页；通过 RevenueCat 卖订阅是 `expo-revenuecat/` 目录的独立示例，不在这里。
 
 ## 已定的决定
 
@@ -24,7 +24,7 @@
 
 ## 仓库和依赖
 
-- 仓库：`betterrewards-samples`（GitHub `betterrewards/betterrewards-samples`，公开），本示例在 `_internal/tests/expo-sdk-app/`；示例放在仓库根目录，一个示例一个文件夹（如 `expo-revenuecat/`）。
+- 仓库：`betterrewards-samples`（GitHub `betterrewards/betterrewards-samples`，公开），本示例在 `tests/mobile/sdk-app/`；示例放在仓库根目录，一个示例一个文件夹（如 `expo-revenuecat/`）。
 - 不放进开源主仓库：RN / Expo 依赖、原生工程、锁文件和 CI 不进主仓库；示例和真实接入方一样从 npm 安装 SDK。
 - SDK 来源：
   - 本地开发：主仓库 `plugins/clients/expo` 的 `npm pack` tarball（`BR_SDK=local`，脚本是本目录的 `scripts/use-local-sdk.sh`），能在 SDK 发版前验证改动，同时检验发布包的 `files` 清单
@@ -88,7 +88,7 @@
 - App Store Connect 和 Play Console 里新建 `network.betterrewards.sample.expo`（这两处都不能用 API 建 App）
 - iOS 本地构建真机签名：Apple Developer 证书和描述文件（`eas credentials` 可生成）
 
-阶段 1–2 的工具链（JDK 17 由 `.mise.toml` 固定、Android SDK + 模拟器、Maestro、CocoaPods、Xcode 首次启动）见 `_internal/tests/mobile/README.md`。
+阶段 1–2 的工具链（JDK 17 由 `.mise.toml` 固定、Android SDK + 模拟器、Maestro、CocoaPods、Xcode 首次启动）见 `tests/mobile/README.md`。
 
 ## 待确认的风险
 

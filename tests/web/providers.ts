@@ -3,8 +3,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 
-/** The repository root (this file is in _internal/tests/web/). */
-export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+/** The repository root (this file is in tests/web/). */
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export type Sample = {
   /** Folder name, e.g. "nextjs-dodo-payments". */

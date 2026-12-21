@@ -1,5 +1,5 @@
 # SDK flows for run-ios.sh / run-android.sh (sourced, not run). Tests
-# @betterrewards/expo itself with the app in _internal/tests/expo-sdk-app. The platform
+# @betterrewards/expo itself with the app in tests/mobile/sdk-app. The platform
 # scripts provide $PLATFORM (ios|android), db, fail, assert_count_ge, run_flow
 # and, on iOS, open_url and wait_health; on Android, adb, $SERIAL and
 # $TRACKING_DOMAIN.

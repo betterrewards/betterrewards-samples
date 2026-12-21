@@ -2,7 +2,7 @@
 # End to end on an Android emulator (AVD br-sample): local instance + debug
 # build + Maestro flows + DB checks. One argument picks the app: `revenuecat`
 # tests the sample in expo-revenuecat/, `sdk` tests @betterrewards/expo itself
-# with the app in _internal/tests/expo-sdk-app/. The per-app steps live in
+# with the app in tests/mobile/sdk-app/. The per-app steps live in
 # flows-<name>.sh. Tears down the instance (and an emulator it started)
 # unless KEEP=1.
 set -euo pipefail
@@ -14,13 +14,13 @@ fi
 WHICH="$1"
 
 MOBILE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$MOBILE_DIR/../../.." && pwd)"
-INSTANCE="$ROOT_DIR/_internal/local-instance/instance.sh"
+ROOT_DIR="$(cd "$MOBILE_DIR/../.." && pwd)"
+INSTANCE="$ROOT_DIR/scripts/instance.sh"
 STATE_DIR="$MOBILE_DIR/.br-local"
 
 case "$WHICH" in
   revenuecat) APP_DIR="$ROOT_DIR/expo-revenuecat" ;;
-  sdk) APP_DIR="$ROOT_DIR/_internal/tests/expo-sdk-app" ;;
+  sdk) APP_DIR="$ROOT_DIR/tests/mobile/sdk-app" ;;
 esac
 PLATFORM=android
 

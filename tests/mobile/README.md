@@ -2,13 +2,13 @@
 
 An app is built, installed on a simulator or emulator, bought through with
 Maestro flows, and the database is checked after each step. Both scripts take
-one argument: `revenuecat` tests the sample in [`../../../expo-revenuecat`](../../../expo-revenuecat),
+one argument: `revenuecat` tests the sample in [`../../expo-revenuecat`](../../expo-revenuecat),
 `sdk` tests `@betterrewards/expo` itself with the app in
-[`../expo-sdk-app`](../expo-sdk-app).
+[`sdk-app`](sdk-app).
 
 ```sh
-_internal/tests/mobile/run-ios.sh revenuecat     # or: sdk
-_internal/tests/mobile/run-android.sh revenuecat # or: sdk
+tests/mobile/run-ios.sh revenuecat     # or: sdk
+tests/mobile/run-android.sh revenuecat # or: sdk
 ```
 
 Without an argument (or with any other) a script prints its usage and stops.
@@ -28,7 +28,7 @@ Toolchain (macOS, Apple Silicon):
   the scripts activate it with `mise env`. Gradle/React Native must not run on
   a newer JDK. One-time: `mise install` in the app directory.
 - **Docker**, for the shared local instance
-  ([`../../local-instance`](../../local-instance)): the main repo checked out
+  ([`../../scripts/instance.sh`](../../scripts/instance.sh)): the main repo checked out
   next to this repo (override with `BR_MAIN_REPO`). The first run builds its
   image.
 - **Android SDK + emulator**: `brew install --cask android-commandlinetools`,
@@ -60,7 +60,7 @@ script stops with a message naming the missing one, before starting anything.
 
 ## What each flow covers
 
-`sdk` ([`flows/sdk`](flows/sdk), the app in `_internal/tests/expo-sdk-app`):
+`sdk` ([`flows/sdk`](flows/sdk), the app in `tests/mobile/sdk-app`):
 
 1. `code` — New user → type `alice` → Apply → `ok`, partner Alice, 20%
    discount shown. DB: `(platform, userId)` bound to an alice `code` click.
@@ -83,7 +83,7 @@ script stops with a message naming the missing one, before starting anything.
 8. `sign-out` — `clearAttribution()` clears click id and partner.
 
 `revenuecat` ([`flows/revenuecat`](flows/revenuecat), the sample in
-[`../../../expo-revenuecat`](../../../expo-revenuecat/README.md)):
+[`../../expo-revenuecat`](../../expo-revenuecat/README.md)):
 
 1. `without-account` — enter `alice`, buy as RevenueCat's anonymous customer;
    then the partner's newest commission from a RevenueCat billing event must
@@ -95,7 +95,7 @@ script stops with a message naming the missing one, before starting anything.
 ## Environment notes
 
 - Both scripts start the shared instance with
-  [`../../local-instance/instance.sh`](../../local-instance/instance.sh)
+  [`../../scripts/instance.sh`](../../scripts/instance.sh)
   (compose project `br-samples`, ports 3520–3523) and query it with
   `instance.sh sql`. `sdk` starts it with `BR_TUNNEL_URL=none` and
   `BR_TRACKING_DOMAIN=go.example.test`, then applies the discount and store

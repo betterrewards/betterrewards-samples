@@ -2,9 +2,9 @@
 # A local BetterRewards instance to try the samples against. Every sample runs it as
 # `npm run instance`.
 #
-#   _internal/local-instance/instance.sh              start (or restart) and seed it
-#   _internal/local-instance/instance.sh down         stop it, delete its data and its webhooks
-#   _internal/local-instance/instance.sh sql "<sql>"  query its database
+#   scripts/instance.sh              start (or restart) and seed it
+#   scripts/instance.sh down         stop it, delete its data and its webhooks
+#   scripts/instance.sh sql "<sql>"  query its database
 #
 # Runs the main repo's docker-compose.yml under its own project name (br-samples) on ports
 # 3520-3523. Payment providers deliver webhooks from the internet, so it opens a Cloudflare quick
@@ -21,7 +21,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SAMPLES="$(cd "$HERE/../.." && pwd)"
+SAMPLES="$(dirname "$HERE")"
 # The main repo, checked out next to this one (override with BR_MAIN_REPO).
 MAIN_REPO="${BR_MAIN_REPO:-$SAMPLES/../betterrewards}"
 IMAGE="${BR_INSTANCE_IMAGE:-betterrewards:local}"
