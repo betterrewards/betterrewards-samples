@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Installs @betterrewards/expo into this app.
+# Swaps the @betterrewards/expo this app runs against.
+#
+# package.json pins the published npm version, so a plain `npm install` is
+# enough to run the sample. Use this script to try unreleased SDK changes:
 #
 #   BR_SDK=local (default)  pack the SDK from the main repo into a tarball and
-#                           install that tarball. The SDK is built in a temp
-#                           copy, so no tracked file in the main repo changes.
-#   BR_SDK=npm              install the published package from npm instead.
+#                           install it with --no-save. The SDK is built in a
+#                           temp copy, and neither repo's tracked files change.
+#                           `npm install` (or `npm ci`) goes back to npm.
+#   BR_SDK=npm              reinstall the pinned version from npm.
 #
 # The main repo location defaults to the sibling checkout and can be overridden
 # with BR_MAIN_REPO.
@@ -19,8 +23,9 @@ MODE="${BR_SDK:-local}"
 cd "$EXPO_DIR"
 
 if [ "$MODE" = "npm" ]; then
-  echo "== installing @betterrewards/expo from npm"
-  npm install @betterrewards/expo
+  echo "== reinstalling @betterrewards/expo from npm"
+  rm -rf node_modules/@betterrewards/expo
+  npm install
   exit 0
 fi
 
@@ -76,6 +81,6 @@ tar -tzf "$TGZ" | grep -q 'package/android/build.gradle' || {
   exit 1
 }
 
-echo "== installing the tarball"
-npm install --save-exact "$TGZ"
+echo "== installing the tarball (not saved to package.json)"
+npm install --no-save "$TGZ"
 echo "installed @betterrewards/expo from $TGZ"

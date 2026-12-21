@@ -1,17 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Platform, ScrollView, Text, TextInput, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import * as Clipboard from "expo-clipboard";
 import { readPluginConfig, useBetterRewards } from "@betterrewards/expo";
 import type { PurchaseAttribution } from "@betterrewards/expo";
+import { RevenueCatSection } from "../components/revenuecat-section";
+import { Button, Row, styles } from "../components/ui";
+import { revenueCat } from "../lib/revenuecat";
 
 const USER_ID_KEY = "br-sample-user-id";
 
@@ -55,7 +50,8 @@ export default function DebugScreen() {
   } = useBetterRewards();
 
   const [instanceUrl] = useState(() => readPluginConfig()?.instanceUrl ?? "none");
-  const [userId, setUserId] = useState<string | null>(null);
+  /** Undefined until it is read from storage, null when signed out. */
+  const [userId, setUserId] = useState<string | null>();
 
   const [code, setCode] = useState("");
   const [applyResult, setApplyResult] = useState("none");
@@ -269,6 +265,8 @@ export default function DebugScreen() {
         </Text>
       </Row>
 
+      {revenueCat && <RevenueCatSection userId={userId} />}
+
       <Text style={styles.section}>Purchase params</Text>
       <TextInput
         testID="product-input"
@@ -372,90 +370,3 @@ export default function DebugScreen() {
     </ScrollView>
   );
 }
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}: </Text>
-      {children}
-    </View>
-  );
-}
-
-function Button({
-  testID,
-  label,
-  onPress,
-}: {
-  testID: string;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable testID={testID} accessibilityRole="button" style={styles.button} onPress={onPress}>
-      <Text style={styles.buttonText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    padding: 16,
-    paddingBottom: 48,
-    gap: 10,
-    backgroundColor: "#ffffff",
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  section: {
-    fontSize: 17,
-    fontWeight: "700",
-    marginTop: 18,
-    marginBottom: 2,
-  },
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-  },
-  label: {
-    fontSize: 14,
-    color: "#444444",
-  },
-  value: {
-    fontSize: 14,
-    flexShrink: 1,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#999999",
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    fontSize: 15,
-    minHeight: 44,
-    backgroundColor: "#ffffff",
-  },
-  button: {
-    backgroundColor: "#1a5fb4",
-    borderRadius: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-  },
-  buttonText: {
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  buttonRow: {
-    flexDirection: "row",
-    gap: 10,
-    flexWrap: "wrap",
-  },
-});

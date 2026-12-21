@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { Linking } from "react-native";
 import { BetterRewardsProvider, type LinkingLike } from "@betterrewards/expo";
+import { revenueCat } from "../lib/revenuecat";
 
 // React Native's Linking.getInitialURL() resolves to string | null | undefined,
 // while the SDK's LinkingLike expects string | null — adapt it here. The
@@ -13,7 +14,7 @@ const linking: LinkingLike = {
 
 export default function RootLayout() {
   return (
-    <BetterRewardsProvider linking={linking}>
+    <BetterRewardsProvider linking={linking} revenueCat={revenueCat}>
       <Stack screenOptions={{ headerShown: true, title: "BR Sample" }} />
     </BetterRewardsProvider>
   );

@@ -56,7 +56,10 @@ stop_metro() {
   done
 }
 
+. ./scripts/revenuecat.sh
+
 teardown() {
+  rc_disconnect || true
   [ -n "$EXPO_PID" ] && kill "$EXPO_PID" 2>/dev/null || true
   stop_metro || true
   if [ -n "$SERIAL" ]; then
@@ -110,6 +113,10 @@ dismiss_dev_menu_if_open() {
   fi
 }
 
+# Maestro does not always exit when it loses the device, so it gets five minutes.
+run_maestro() {
+  perl -e 'alarm 300; exec @ARGV' maestro --platform android --device "$SERIAL" test "$@"
+}
 run_flow() {
   local name="$1"; shift
   echo "== maestro $name"
@@ -117,7 +124,7 @@ run_flow() {
   dismiss_dev_menu_if_open
   # One retry for transient adb-server dropouts ("device not found/offline"
   # from Maestro's dadb layer, not app assertion failures).
-  if maestro --platform android --device "$SERIAL" test "$@" "maestro/$name.yaml"; then
+  if run_maestro "$@" "maestro/$name.yaml"; then
     return 0
   fi
   echo "== maestro $name failed; retrying once after adb reconnect"
@@ -125,14 +132,15 @@ run_flow() {
   adb -s "$SERIAL" reverse "tcp:$METRO_PORT" "tcp:$METRO_PORT" >/dev/null 2>&1 || true
   dismiss_dev_menu_if_open
   sleep 3
-  maestro --platform android --device "$SERIAL" test "$@" "maestro/$name.yaml"
+  run_maestro "$@" "maestro/$name.yaml"
 }
 
 if [ ! -e node_modules/@betterrewards/expo/package.json ]; then
-  echo "== installing the local SDK tarball"
-  ./scripts/use-local-sdk.sh >/dev/null
+  echo "== installing dependencies"
+  npm install
 fi
 
+rc_prepare
 echo "== starting the local instance"
 ./scripts/local-instance.sh
 
@@ -255,5 +263,8 @@ assert_count_ge "DB: (android, new user) bound to the referrer click" "$count" 1
 # --- 7. sign-out.yaml --------------------------------------------------------
 run_flow sign-out
 echo "PASS sign-out cleared the local attribution (UI assertions in sign-out.yaml)"
+
+# --- 8. revenuecat-anonymous.yaml + revenuecat-user.yaml ----------------------
+rc_run
 
 echo "== run-android: all flows and DB checks passed"

@@ -9,3 +9,4 @@ web-build/
 *.tgz
 *.tsbuildinfo
 .DS_Store
+.env.local

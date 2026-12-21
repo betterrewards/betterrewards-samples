@@ -62,7 +62,10 @@ stop_metro() {
   done
 }
 
+. ./scripts/revenuecat.sh
+
 teardown() {
+  rc_disconnect || true
   [ -n "$EXPO_PID" ] && kill "$EXPO_PID" 2>/dev/null || true
   stop_metro || true
   if [ "$SIM_BOOT_STARTED" = "1" ] && [ -n "$SIM_UDID" ]; then
@@ -83,10 +86,31 @@ assert_count_ge() {
   if [ "$actual" -lt "$min" ]; then fail "$label (got count $actual, expected >= $min)"; fi
   echo "PASS $label (count=$actual)"
 }
+# Maestro does not exit when its driver on the simulator dies, so it gets five minutes.
+run_maestro() {
+  perl -e 'alarm 300; exec @ARGV' maestro --platform ios --device "$SIM_UDID" test "$@"
+}
+# The build and a freshly booted simulator keep the machine busy for a few minutes; until then
+# opening and closing the app can time out.
+wait_idle() {
+  for _ in $(seq 1 60); do
+    [ "$(sysctl -n vm.loadavg | awk '{ print int($2) }')" -lt "$(($(sysctl -n hw.ncpu) * 2))" ] && return 0
+    sleep 5
+  done
+  echo "the machine is still busy; going on anyway"
+}
 run_flow() {
   local name="$1"; shift
   echo "== maestro $name"
-  maestro --platform ios --device "$SIM_UDID" test "$@" "maestro/$name.yaml"
+  run_maestro "$@" "maestro/$name.yaml"
+}
+# A simulator on a machine still busy from the build can time out opening a URL.
+open_url() {
+  for _ in 1 2 3; do
+    xcrun simctl openurl "$SIM_UDID" "$1" && return 0
+    sleep 5
+  done
+  fail "the simulator did not open $1"
 }
 wait_health() {
   for _ in $(seq 1 240); do
@@ -97,10 +121,11 @@ wait_health() {
 }
 
 if [ ! -e node_modules/@betterrewards/expo/package.json ]; then
-  echo "== installing the local SDK tarball"
-  ./scripts/use-local-sdk.sh >/dev/null
+  echo "== installing dependencies"
+  npm install
 fi
 
+rc_prepare
 echo "== starting the local instance"
 ./scripts/local-instance.sh
 
@@ -166,8 +191,10 @@ for _ in $(seq 1 120); do
 done
 curl -fsS -o /dev/null "http://localhost:$METRO_PORT/status" 2>/dev/null || { tail -n 40 .br-local/run-ios-expo.log >&2; fail "Metro did not come up on $METRO_PORT"; }
 
+echo "== waiting for the machine to settle after the build"
+wait_idle
 echo "== connecting the dev client"
-xcrun simctl openurl "$SIM_UDID" "brsample://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$METRO_PORT"
+open_url "brsample://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$METRO_PORT"
 sleep 2
 cat > .br-local/connect.yaml <<'YAML'
 appId: network.betterrewards.sample.expo
@@ -180,7 +207,7 @@ appId: network.betterrewards.sample.expo
       id: "click-id"
     timeout: 90000
 YAML
-maestro --platform ios --device "$SIM_UDID" test .br-local/connect.yaml >/dev/null \
+run_maestro .br-local/connect.yaml >/dev/null \
   || fail "app did not connect to Metro (see .br-local/run-ios-expo.log)"
 echo "app installed, connected, and Metro is up"
 
@@ -193,7 +220,7 @@ assert_count_ge "DB: (ios, user) bound to alice code attribution" "$count" 1
 # Universal Links need a real HTTPS site (phase 3), so the simulator test
 # opens brsample://?via=bob. captureUrl accepts ?via= on any scheme.
 bob_before="$(db "select count(*) from clicks where code = 'bob'")"
-xcrun simctl openurl "$SIM_UDID" "brsample://?via=bob"
+open_url "brsample://?via=bob"
 run_flow short-link
 bob_after="$(db "select count(*) from clicks where code = 'bob'")"
 if [ "$bob_after" -le "$bob_before" ]; then fail "DB: no new bob click recorded ($bob_before -> $bob_after)"; fi
@@ -205,7 +232,7 @@ assert_count_ge "DB: (ios, user) bound to bob click" "$count" 1
 click_json="$(curl -fsS -X POST "$APP_URL/api/track/click" -H 'content-type: application/json' -d '{"code":"bob"}')"
 param_click="$(printf %s "$click_json" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>process.stdout.write(JSON.parse(d).clickId || ''))")"
 [[ "$param_click" =~ ^clk_[0-9a-f]{32}$ ]] || fail "could not create a click for the referral param: $click_json"
-xcrun simctl openurl "$SIM_UDID" "brsample://?betterrewards_referral=$param_click&br_days=30"
+open_url "brsample://?betterrewards_referral=$param_click&br_days=30"
 run_flow referral-param
 count="$(db "select count(*) from mobile_attribution_tokens t where t.platform = 'ios' and t.click_id = '$param_click'")"
 assert_count_ge "DB: (ios, user) bound to the betterrewards_referral click" "$count" 1
@@ -249,5 +276,8 @@ console.log('PASS appAccountToken maps back to click id:', clickId, '->', uuid);
 # --- 7. sign-out.yaml --------------------------------------------------------
 run_flow sign-out
 echo "PASS sign-out cleared the local attribution (UI assertions in sign-out.yaml)"
+
+# --- 8. revenuecat-anonymous.yaml + revenuecat-user.yaml ----------------------
+rc_run
 
 echo "== run-ios: all flows and DB checks passed"

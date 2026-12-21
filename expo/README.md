@@ -61,18 +61,20 @@ peer range `^19.3.0` allows it); `expo.install.exclude` records this.
 
 ## The SDK dependency
 
-`BR_SDK=local` (default) installs a tarball packed from the main repo's
-`plugins/clients/expo` (the published npm version lags the repo):
+`package.json` pins the published `@betterrewards/expo` from npm, so
+`npm install` is all the app needs. To try SDK changes that are not
+published yet, install a tarball packed from the main repo's
+`plugins/clients/expo`:
 
 ```sh
-./scripts/use-local-sdk.sh            # BR_SDK=local
-BR_SDK=npm ./scripts/use-local-sdk.sh # after the SDK is published
+./scripts/use-local-sdk.sh            # BR_SDK=local: the main repo's SDK
+BR_SDK=npm ./scripts/use-local-sdk.sh # back to the pinned npm version
 ```
 
 The script builds the SDK in a temp copy (mirroring the workspace layout its
 tsconfigs and pnpm links expect), packs it into `.br-sdk/` (gitignored), and
-installs it with an exact `file:` dependency. No tracked file in the main
-repo is touched.
+installs it with `--no-save`, so no tracked file in either repo changes. A
+later `npm install` or `npm ci` puts the npm version back.
 
 ## Configuration
 
@@ -91,14 +93,7 @@ Link intent-filter, and exposes `instanceUrl`/`linkDomains` to the provider
 at runtime. Changing the env requires a fresh prebuild/build (the values are
 baked into the native build), which is why the run scripts prebuild first.
 
-Known SDK bug (worked around app-side, reported upstream): the
-`@betterrewards/expo` Android module's `build.gradle` declares no
-`compileSdk`, which current Expo autolinking/AGP rejects with "project
-':betterrewards-expo' does not specify `compileSdk`". The config plugin in
-`app.config.ts` therefore adds the missing
-`compileSdk rootProject.ext.compileSdkVersion` line to the *installed* copy
-in `node_modules` at prebuild time (idempotent; a no-op once upstream fixes
-the module). Expo SDK 58's React Native template compiles against API 37,
+Expo SDK 58's React Native template compiles against API 37,
 so the build also needs `platforms;android-37.0` + `build-tools;37.0.0` in
 the SDK (the API 35 image above is for the emulator itself).
 
@@ -108,16 +103,59 @@ Android cleartext: debug builds may use plain HTTP to the local instance
 (`android/app/src/debug/...`, merged through a debug manifest), so release
 builds keep the platform default (HTTPS-only).
 
+## RevenueCat
+
+With a RevenueCat key the app also **sells a subscription**, through RevenueCat's
+Test Store: no App Store or Google Play account, no product review, no charge.
+
+```sh
+cp .env.example .env.local   # set EXPO_PUBLIC_REVENUECAT_API_KEY (test_…)
+```
+
+The integration is one prop ([`app/_layout.tsx`](app/_layout.tsx),
+[`lib/revenuecat.ts`](lib/revenuecat.ts)):
+
+```tsx
+Purchases.configure({ apiKey });
+<BetterRewardsProvider revenueCat={Purchases}>
+```
+
+The provider keeps the customer's `betterrewards_referral` attribute in step
+with the referral, and the instance credits the partner when RevenueCat's
+webhook reports the purchase. The purchase code itself
+([`components/revenuecat-section.tsx`](components/revenuecat-section.tsx)) does
+not know about BetterRewards. If your users sign in, give RevenueCat's `logIn`
+the same user id as `identify` / `applyCode`.
+
+What you need in RevenueCat: a project with a Test Store subscription (its
+product id goes in `EXPO_PUBLIC_REVENUECAT_PRODUCT_ID`, default `monthly`).
+
+Purchases only earn once RevenueCat can reach the instance. The run scripts do
+this for you when `REVENUECAT_V2_SECRET_KEY` and `REVENUECAT_PROJECT_ID` are set
+too: they open a Cloudflare quick tunnel (**the local instance is publicly
+reachable meanwhile**), create a sandbox webhook, buy as an anonymous customer
+and as a signed-in user, check both commissions, and remove the webhook. For
+your own instance, connect it once under **Integrations → RevenueCat**.
+
+`react-native-purchases` stays on version 11 here: from version 12 its iOS side
+needs Swift Package Manager, and RevenueCat recommends 11 for Expo apps whose
+other native modules still use CocoaPods.
+
+A Test Store key works in development builds only; release builds need the
+platform's own RevenueCat key. Test Store renews a subscription every few
+minutes for a while and then lets it expire.
+
 ## Scripts
 
 | Script | What it does |
 | --- | --- |
-| `scripts/use-local-sdk.sh` | Pack + install the local SDK tarball (above). |
+| `scripts/use-local-sdk.sh` | Swap in the main repo's SDK, or back to npm (above). |
 | `scripts/local-instance.sh` | Start the local instance (main repo compose file, project `br-sample`, ports 3510–3513, `TRACKING_DOMAIN=go.example.test`) and seed it. `--down` stops it and deletes its volumes; `seed` reapplies the SQL; `status` shows containers. Override ports with `BR_APP_PORT` / `BR_POSTGRES_PORT` / `BR_MAILPIT_UI_PORT` / `BR_MAILPIT_SMTP_PORT`. |
 | `scripts/db.sh "<sql>"` | Query the sample stack's database (tuples, pipe-separated). |
 | `scripts/check-prebuild.mjs` | `expo prebuild --clean --no-install`, assert entitlements/App Link/referrer dependency, then remove the generated folders (`KEEP_NATIVE=1` keeps them). |
 | `scripts/run-android.sh` | Phase 1 end to end (below). |
 | `scripts/run-ios.sh` | Phase 2 end to end (below). |
+| `scripts/revenuecat.sh` | The RevenueCat steps of both run scripts; skipped without its keys. |
 
 The seed creates: settings with onboarding completed and the mobile app
 identifiers (`network.betterrewards.sample.expo`, scheme `brsample`), one
@@ -212,6 +250,7 @@ Real devices against a cloud-hosted instance: EAS local builds
 (`eas build --local`, profiles already in `eas.json`), App Store Connect /
 Play Console apps for `network.betterrewards.sample.expo`, real HTTPS
 tracking-domain Universal/App Links verification (fingerprint/Team ID
-setup), store purchases with `appAccountToken` / `obfuscatedAccountId`, and
+setup), direct App Store and Google Play purchases with `appAccountToken` /
+`obfuscatedAccountId` (RevenueCat purchases already work, see above), and
 refund/revocation checks. No Expo login, cloud instance, or store account is
 touched by phases 1–2.

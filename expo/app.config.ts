@@ -39,36 +39,6 @@ function withLocalDebugCleartext(config: ExpoConfig): ExpoConfig {
         ].join("\n"),
       );
 
-      // Workaround for an SDK bug (reported upstream, not fixed here): the
-      // @betterrewards/expo Android module declares no compileSdk, which the
-      // current expo-autolinking/AGP rejects ("does not specify compileSdk").
-      // Expo's own modules get the value from the expo-module-gradle-plugin;
-      // the SDK still uses the legacy apply-from plugin. Add the missing line
-      // to the installed copy so CNG builds work; a no-op once upstream fixes it.
-      const sdkGradlePath = path.join(
-        cfg.modRequest.projectRoot,
-        "node_modules",
-        "@betterrewards",
-        "expo",
-        "android",
-        "build.gradle",
-      );
-      if (fs.existsSync(sdkGradlePath)) {
-        const gradle = fs.readFileSync(sdkGradlePath, "utf8");
-        if (gradle.includes("installreferrer") && !/compileSdk/.test(gradle)) {
-          const patched = gradle.replace(
-            'namespace "network.betterrewards.expo"',
-            'namespace "network.betterrewards.expo"\n  compileSdk rootProject.ext.compileSdkVersion',
-          );
-          if (patched !== gradle) {
-            fs.writeFileSync(sdkGradlePath, patched);
-            console.warn(
-              "[br-sample] patched @betterrewards/expo android/build.gradle: added compileSdk (SDK bug workaround)",
-            );
-          }
-        }
-      }
-
       // Sample testability: Maestro's wake-up step sends KEYCODE_MENU, which
       // opens the React Native dev menu over the debug screen and hides it
       // from the flows. Consume MENU in MainActivity so the sheet never opens.
