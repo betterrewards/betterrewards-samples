@@ -63,13 +63,17 @@ Create the app and its products in Play Console:
    generates signs releases with the debug key, which Play Console refuses.
 3. Under **Monetize → Subscriptions**, create a subscription and in it an auto-renewing base plan,
    for example monthly at $9.99, and activate it.
-4. Under **Monetize → One-time products**, create a product, for example a lifetime unlock at $49.99,
-   and activate it. Sell only one of the two? Skip the other; the app shows it as missing.
+4. Under **Monetize → One-time products**, create a product, for example a lifetime unlock. Add a
+   purchase option of type **Buy** to it, for example at $49.99, and activate that option: the app
+   cannot load the product without an active one. Sell only one of the two? Skip the other; the app
+   shows it as missing.
 5. On the internal testing track, open **Testers**, tick an email list with the Google account you
    will buy with, and save. Open the track's **Join on the web** link with that account and accept.
    Tick the same list under **License testing**, so the account pays with a test card.
 6. Create a [service account](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/connect-google-play.md) and give it access to the app. The
-   instance verifies purchases with it.
+   instance verifies purchases with it. After ticking its permissions press **Apply**, then
+   **Save changes** at the bottom of the page: until both are done, Google answers
+   `403 The caller does not have permission`.
 
 `.env.local` takes that package name as `GOOGLE_PLAY_PACKAGE_NAME` (it also sets the
 package name of the native build), the subscription and base plan ids as
