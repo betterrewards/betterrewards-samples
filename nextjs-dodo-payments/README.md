@@ -31,6 +31,9 @@ cd betterrewards-samples/nextjs-dodo-payments
 
 Both ways credit the first payment and every renewal.
 
+Selling something once instead of a subscription? Use a one-time product instead; the code stays the
+same.
+
 ## Set up
 
 Both ways need the tracking snippet once. Add it to the root layout (see

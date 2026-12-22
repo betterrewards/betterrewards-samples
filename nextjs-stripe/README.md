@@ -31,6 +31,9 @@ cd betterrewards-samples/nextjs-stripe
 
 Both ways credit the first payment and every renewal.
 
+Selling something once instead of a subscription? Use a one-time price instead and, in Way 1, set
+`mode: "payment"`. Nothing else changes.
+
 ## Set up
 
 Both ways need the tracking snippet once. Add it to the root layout (see
