@@ -1,0 +1,74 @@
+appId: network.betterrewards.sample.expo
+---
+# No user: the purchase carries the referral itself.
+- launchApp
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "with-account-link"
+    timeout: 60000
+# The iOS keychain outlives the app: an earlier run may have left its user or referral.
+- tapOn:
+    id: "with-account-link"
+- extendedWaitUntil:
+    visible:
+      id: "sign-(in|out)-button"
+      enabled: true
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "sign-in-button"
+    commands:
+      - tapOn:
+          id: "sign-in-button"
+- extendedWaitUntil:
+    visible:
+      id: "sign-out-button"
+    timeout: 30000
+- tapOn:
+    id: "sign-out-button"
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^none$"
+    timeout: 30000
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "without-account-link"
+    timeout: 60000
+- tapOn:
+    id: "without-account-link"
+- extendedWaitUntil:
+    visible:
+      id: "account-token"
+      text: "^none$"
+    timeout: 30000
+- tapOn:
+    id: "code-input"
+- inputText: "alice"
+- tapOn:
+    id: "apply-code-button"
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Alice$"
+    timeout: 30000
+# iOS: the referral as a UUID. Android: the click id as it is.
+- extendedWaitUntil:
+    visible:
+      id: "account-token"
+      text: "^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|clk_[0-9a-f]{32})$"
+    timeout: 30000
+# The store answered: a price, or why there is none.
+- extendedWaitUntil:
+    visible:
+      id: "store-product"
+      text: "^(?!loading).+"
+    timeout: 60000

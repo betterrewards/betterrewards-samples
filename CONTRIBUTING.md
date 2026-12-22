@@ -5,11 +5,10 @@ provider opens one folder and finds everything there.
 
 ```
 nextjs-stripe/  nextjs-paddle/  nextjs-polar/  nextjs-creem/  nextjs-dodo-payments/
-expo-revenuecat/
+expo-app-store/  expo-google-play/  expo-revenuecat/
 scripts/        instance.sh starts a BetterRewards instance on this computer, for all samples
 tests/web/      buys through the web samples
-tests/mobile/   buys through the mobile sample, and tests the Expo SDK itself with its own app
-                in sdk-app/
+tests/mobile/   tests the mobile samples, and the Expo SDK itself with its own app in sdk-app/
 ```
 
 ## Rules
@@ -55,7 +54,7 @@ Copies that must stay identical: `app/success/page.tsx`, `app/referral-status.ts
 | `nextjs-creem` | <http://localhost:3533> |
 | `nextjs-dodo-payments` | <http://localhost:3534> |
 
-## The mobile sample
+## A mobile sample
 
 ```
 expo-revenuecat/
@@ -70,6 +69,11 @@ expo-revenuecat/
   components/ui.tsx        only styles
 ```
 
+`expo-app-store/` (iOS only) and `expo-google-play/` (Android only) have the same files, with
+`lib/app-store.tsx` and `lib/google-play.tsx` for the store: loading the product, buying it, and
+reporting and finishing the purchase. The two stay as alike as their stores allow; the files that
+must be identical are in `scripts/check-copies.mjs`, with those of the web samples.
+
 ## Every README, in this order
 
 1. What the folder is, in one or two sentences.
@@ -79,7 +83,8 @@ expo-revenuecat/
    credits. It links to the sections below.
 4. **Set up**: what both ways need, once.
 5. One section per way, named like in the table: the code to copy (the same lines as in the app,
-   with a link to the file) and what happens to the referral.
+   with a link to the file) and what happens to the referral. The two stores add **Report the
+   purchase** and **Partner discounts** after them.
 6. **Run this sample**: commands, test card, and where the commission shows up.
 7. **Go live**.
 8. **Clean up**.
@@ -99,6 +104,7 @@ for that folder alone.
 
 - `tests/web`: Playwright buys both ways in every web sample and checks the commission.
 - `tests/mobile`: builds an app, installs it on a simulator or emulator, runs its Maestro flows and
-  checks the database. `run-ios.sh revenuecat` tests the sample; `run-ios.sh sdk` tests
+  checks the database. `run-ios.sh app-store`, `run-android.sh google-play` and `revenuecat` with
+  either script test the samples (the two stores up to the purchase itself); `sdk` tests
   `@betterrewards/expo` itself with the app in `tests/mobile/sdk-app` (offline, install referrer,
-  short links, purchase values). `run-android.sh` takes the same names.
+  short links, purchase values).

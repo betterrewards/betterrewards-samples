@@ -12,9 +12,9 @@ provider [BetterRewards](https://github.com/betterrewards/betterrewards) works w
 | [`nextjs-polar`](nextjs-polar) | Polar | Web, Next.js | Checkout from your server · Checkout Link, no code |
 | [`nextjs-creem`](nextjs-creem) | Creem | Web, Next.js | Checkout from your server · payment link, no code |
 | [`nextjs-dodo-payments`](nextjs-dodo-payments) | Dodo Payments | Web, Next.js | Checkout from your server · payment link, no code |
+| [`expo-app-store`](expo-app-store) | App Store (StoreKit 2) | iOS, Expo | Without an account · with an account |
+| [`expo-google-play`](expo-google-play) | Google Play Billing | Android, Expo | Without an account · with an account |
 | [`expo-revenuecat`](expo-revenuecat) | RevenueCat | iOS and Android, Expo | Without an account · with an account |
-
-There is no sample yet for App Store or Google Play purchases without RevenueCat.
 
 ## Quick start
 
@@ -40,8 +40,8 @@ for you when you clone this whole repository next to the main one.
 
 Found a problem, or missing a provider?
 [Open an issue](https://github.com/betterrewards/betterrewards-samples/issues) or send a pull
-request. [CONTRIBUTING.md](CONTRIBUTING.md) explains the layout and how to add a sample.
-[`tests/`](tests) buys through every sample.
+request. [CONTRIBUTING.md](CONTRIBUTING.md) explains the layout and how to add a sample. [`tests/`](tests) buys
+through the samples.
 
 ## License
 

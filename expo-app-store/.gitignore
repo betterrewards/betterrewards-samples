@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+ios/
+android/
+web-build/
+.br-sdk/
+.br-local/
+*.tgz
+*.tsbuildinfo
+.DS_Store
+.env.local

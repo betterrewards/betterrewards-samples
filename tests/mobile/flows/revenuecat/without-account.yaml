@@ -23,7 +23,6 @@ appId: network.betterrewards.sample.expo
 - tapOn:
     id: "code-input"
 - inputText: "alice"
-- hideKeyboard
 - tapOn:
     id: "apply-code-button"
 - extendedWaitUntil:

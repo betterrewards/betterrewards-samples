@@ -2,13 +2,15 @@
 
 An app is built, installed on a simulator or emulator, bought through with
 Maestro flows, and the database is checked after each step. Both scripts take
-one argument: `revenuecat` tests the sample in [`../../expo-revenuecat`](../../expo-revenuecat),
-`sdk` tests `@betterrewards/expo` itself with the app in
-[`sdk-app`](sdk-app).
+one argument: `app-store` (iOS), `google-play` (Android) and `revenuecat` test
+the sample in [`../../expo-app-store`](../../expo-app-store),
+[`../../expo-google-play`](../../expo-google-play) or
+[`../../expo-revenuecat`](../../expo-revenuecat); `sdk` tests
+`@betterrewards/expo` itself with the app in [`sdk-app`](sdk-app).
 
 ```sh
-tests/mobile/run-ios.sh revenuecat     # or: sdk
-tests/mobile/run-android.sh revenuecat # or: sdk
+tests/mobile/run-ios.sh app-store       # or: revenuecat, sdk
+tests/mobile/run-android.sh google-play # or: revenuecat, sdk
 ```
 
 Without an argument (or with any other) a script prints its usage and stops.
@@ -22,8 +24,8 @@ the RevenueCat webhook `instance.sh` created.
 
 Toolchain (macOS, Apple Silicon):
 
-- **Node** (via mise or otherwise) and npm. Both apps are npm projects with
-  their own `package-lock.json`; neither is part of a pnpm workspace.
+- **Node** (via mise or otherwise) and npm. The apps are npm projects with
+  their own `package-lock.json`; none is part of a pnpm workspace.
 - **JDK 17**, pinned per app: each app's `.mise.toml` sets `java = "17"` and
   the scripts activate it with `mise env`. Gradle/React Native must not run on
   a newer JDK. One-time: `mise install` in the app directory.
@@ -92,6 +94,17 @@ script stops with a message naming the missing one, before starting anything.
    customer; then Bob's newest RevenueCat commission must be
    `earning <n> pending`.
 
+`app-store` and `google-play` ([`flows/store`](flows/store)) need no store account and stop before
+buying:
+
+1. `without-account` — enter `alice`; the purchase would carry the referral (a UUID on iOS, the
+   click id on Android), and the store answers with a price or why there is none.
+2. `with-account` — sign in, enter `bob`; the purchase would carry the user id. DB: that user is
+   bound to Bob's code.
+
+The purchase itself is tested by hand, as in the sample's README ("Run this sample"), once without
+and once with an account.
+
 ## Environment notes
 
 - Both scripts start the shared instance with
@@ -110,7 +123,7 @@ script stops with a message naming the missing one, before starting anything.
 - Expo SDK 58's React Native template compiles against API 37, so the Android
   build also needs `platforms;android-37.0` + `build-tools;37.0.0` in the SDK
   (the API 35 image above is for the emulator itself).
-- Debug builds may use plain HTTP to the local instance (and Metro): both apps'
+- Debug builds may use plain HTTP to the local instance (and Metro): the apps'
   config plugins write a cleartext `network_security_config.xml` into the
   **debug** source set only, so release builds keep the platform default.
 - Offline means different things per platform: airplane mode on Android

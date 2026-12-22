@@ -1,0 +1,33 @@
+import { Link } from "expo-router";
+import { Pressable, ScrollView, Text } from "react-native";
+import { styles } from "../components/ui";
+
+export default function HomeScreen() {
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>Do your users sign in?</Text>
+      <Text style={styles.value}>
+        Pick the screen that matches your app. Each one sells the same subscription
+        directly through Google Play and credits the partner who sent the buyer;
+        they differ only in how the referral reaches the purchase.
+      </Text>
+      <Link href="/without-account" asChild>
+        <Pressable testID="without-account-link" style={styles.button}>
+          <Text style={styles.buttonText}>Without an account</Text>
+        </Pressable>
+      </Link>
+      <Link href="/with-account" asChild>
+        <Pressable testID="with-account-link" style={styles.button}>
+          <Text style={styles.buttonText}>With an account</Text>
+        </Pressable>
+      </Link>
+      <Text style={styles.section}>Where to look in the code</Text>
+      <Text style={styles.value}>
+        {"app/without-account.tsx — applyCode(code) and the token from the SDK\n"}
+        {"app/with-account.tsx — identify(userId), and the same id on the purchase\n"}
+        {"lib/google-play.tsx — loading the product, buying, reporting, finishing\n"}
+        {"app/_layout.tsx — the provider, and StoreProvider at the root"}
+      </Text>
+    </ScrollView>
+  );
+}

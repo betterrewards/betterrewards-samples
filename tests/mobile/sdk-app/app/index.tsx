@@ -182,7 +182,11 @@ export default function DebugScreen() {
   }, [client]);
 
   return (
-    <ScrollView testID="debug-scroll" contentContainerStyle={styles.container}>
+    <ScrollView
+      testID="debug-scroll"
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.title}>BR Sample debug</Text>
 
       <Text style={styles.section}>Status</Text>

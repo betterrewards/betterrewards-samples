@@ -51,7 +51,8 @@ export default function WithoutAccountScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    // "handled": the button works on the first tap, also while the keyboard is open.
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>Without an account</Text>
       <Text style={styles.value}>
         Enter the partner's code on this phone, then buy. The code must be entered

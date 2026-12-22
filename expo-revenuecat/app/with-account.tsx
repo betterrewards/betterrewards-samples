@@ -101,7 +101,8 @@ export default function WithAccountScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    // "handled": the button works on the first tap, also while the keyboard is open.
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>With an account</Text>
       <Text style={styles.value}>
         Sign in, enter the partner's code, then buy. The code belongs to your

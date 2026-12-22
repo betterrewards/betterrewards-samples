@@ -1,0 +1,43 @@
+appId: network.betterrewards.sample.expo
+---
+# Signed in: the purchase carries the user id the code is bound to.
+- launchApp
+- tapOn:
+    text: "^Continue$"
+    optional: true
+- tapOn:
+    text: "^Reload$"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "with-account-link"
+    timeout: 60000
+- tapOn:
+    id: "with-account-link"
+- extendedWaitUntil:
+    visible:
+      id: "sign-in-button"
+      enabled: true
+    timeout: 60000
+- tapOn:
+    id: "sign-in-button"
+- extendedWaitUntil:
+    visible:
+      id: "user-id"
+      text: "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+    timeout: 30000
+- tapOn:
+    id: "code-input"
+- inputText: "bob"
+- tapOn:
+    id: "apply-code-button"
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Bob$"
+    timeout: 30000
+- copyTextFrom:
+    id: "user-id"
+- assertVisible:
+    id: "account-token"
+    text: "${maestro.copiedText}"

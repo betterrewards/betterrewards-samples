@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
 # End to end on an Android emulator (AVD br-sample): local instance + debug
-# build + Maestro flows + DB checks. One argument picks the app: `revenuecat`
-# tests the sample in expo-revenuecat/, `sdk` tests @betterrewards/expo itself
+# build + Maestro flows + DB checks. One argument picks the app: `google-play`
+# tests the sample in expo-google-play/, `revenuecat` the one in expo-revenuecat/, `sdk` tests @betterrewards/expo itself
 # with the app in tests/mobile/sdk-app/. The per-app steps live in
-# flows-<name>.sh. Tears down the instance (and an emulator it started)
+# flows-*.sh. Tears down the instance (and an emulator it started)
 # unless KEEP=1.
 set -euo pipefail
 
-if [ $# -ne 1 ] || { [ "$1" != "revenuecat" ] && [ "$1" != "sdk" ]; }; then
-  echo "usage: run-android.sh <revenuecat|sdk>" >&2
-  exit 2
-fi
-WHICH="$1"
+WHICH="${1:-}"
 
 MOBILE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$MOBILE_DIR/../.." && pwd)"
@@ -19,14 +15,16 @@ INSTANCE="$ROOT_DIR/scripts/instance.sh"
 STATE_DIR="$MOBILE_DIR/.br-local"
 
 case "$WHICH" in
-  revenuecat) APP_DIR="$ROOT_DIR/expo-revenuecat" ;;
-  sdk) APP_DIR="$ROOT_DIR/tests/mobile/sdk-app" ;;
+  google-play) APP_DIR="$ROOT_DIR/expo-google-play" FLOWS=store ;;
+  revenuecat) APP_DIR="$ROOT_DIR/expo-revenuecat" FLOWS=revenuecat ;;
+  sdk) APP_DIR="$ROOT_DIR/tests/mobile/sdk-app" FLOWS=sdk ;;
+  *) echo "usage: run-android.sh <google-play|revenuecat|sdk>" >&2; exit 2 ;;
 esac
 PLATFORM=android
 
 # Per-app preparation (SDK test env, or the RevenueCat key check) runs before
 # anything is started, so `revenuecat` without its keys stops here.
-. "$MOBILE_DIR/flows-$WHICH.sh"
+. "$MOBILE_DIR/flows-$FLOWS.sh"
 prepare
 
 mkdir -p "$STATE_DIR"
@@ -141,7 +139,7 @@ run_flow() {
   dismiss_dev_menu_if_open
   # One retry for transient adb-server dropouts ("device not found/offline"
   # from Maestro's dadb layer, not app assertion failures).
-  if run_maestro "$@" "$MOBILE_DIR/flows/$WHICH/$name.yaml"; then
+  if run_maestro "$@" "$MOBILE_DIR/flows/$FLOWS/$name.yaml"; then
     return 0
   fi
   echo "== maestro $name failed; retrying once after adb reconnect"
@@ -149,7 +147,7 @@ run_flow() {
   adb -s "$SERIAL" reverse "tcp:$METRO_PORT" "tcp:$METRO_PORT" >/dev/null 2>&1 || true
   dismiss_dev_menu_if_open
   sleep 3
-  run_maestro "$@" "$MOBILE_DIR/flows/$WHICH/$name.yaml"
+  run_maestro "$@" "$MOBILE_DIR/flows/$FLOWS/$name.yaml"
 }
 
 if [ ! -e node_modules/@betterrewards/expo/package.json ]; then

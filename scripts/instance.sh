@@ -17,6 +17,8 @@
 #               creates nothing in your Stripe account
 #   revenuecat  REVENUECAT_V2_SECRET_KEY and REVENUECAT_PROJECT_ID: connected with a sandbox
 #               webhook named br-sample. Without them, connect it in the admin.
+#   app store   APP_STORE_PRIVATE_KEY_FILE and APP_STORE_ISSUER_ID: connected in sandbox mode
+#   google play GOOGLE_PLAY_SERVICE_ACCOUNT_FILE: connected in sandbox mode
 #   the others  connected in the admin; the keys here are only used to delete their webhooks
 set -euo pipefail
 
@@ -44,6 +46,17 @@ setting() { # NAME sample
   local value="${!1:-}"
   [ -n "$value" ] || value=$(sed -n "s/^$1=//p" "$SAMPLES/$2/.env.local" 2>/dev/null || true)
   printf '%s' "$value"
+}
+
+# A key file named in a sample's settings; `~` and paths relative to the sample work.
+key_file() { # NAME sample
+  local file
+  file=$(setting "$1" "$2")
+  [ -n "$file" ] || return 0
+  file="${file/#\~/$HOME}"
+  [[ "$file" == /* ]] || file="$SAMPLES/$2/$file"
+  [ -f "$file" ] || { echo "$1: no file at $file" >&2; return 1; }
+  printf '%s' "$file"
 }
 
 compose() {
@@ -142,6 +155,29 @@ ENV
     *) echo "STRIPE_SECRET_KEY is not a test-mode key" >&2; exit 1 ;;
   esac
 
+  # So are the stores' keys.
+  local app_store_key google_play_key app_id=network.betterrewards.sample.expo
+  local ios_id android_id
+  ios_id=$(setting APP_STORE_BUNDLE_ID expo-app-store)
+  android_id=$(setting GOOGLE_PLAY_PACKAGE_NAME expo-google-play)
+  ios_id=${ios_id:-$app_id}
+  android_id=${android_id:-$app_id}
+  app_store_key=$(key_file APP_STORE_PRIVATE_KEY_FILE expo-app-store)
+  if [ -n "$app_store_key" ]; then
+    # Apple names the file after the key: AuthKey_<KEY ID>.p8.
+    APP_STORE_KEY_ID=$(basename "$app_store_key" .p8)
+    export APP_STORE_KEY_ID="${APP_STORE_KEY_ID#AuthKey_}" APP_STORE_BUNDLE_ID="$ios_id"
+    APP_STORE_ISSUER_ID=$(setting APP_STORE_ISSUER_ID expo-app-store)
+    APP_STORE_PRIVATE_KEY=$(cat "$app_store_key")
+    export APP_STORE_ISSUER_ID APP_STORE_PRIVATE_KEY APP_STORE_MODE=sandbox
+  fi
+  google_play_key=$(key_file GOOGLE_PLAY_SERVICE_ACCOUNT_FILE expo-google-play)
+  if [ -n "$google_play_key" ]; then
+    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON=$(cat "$google_play_key")
+    export GOOGLE_PLAY_SERVICE_ACCOUNT_JSON GOOGLE_PLAY_PACKAGE_NAME="$android_id"
+    export GOOGLE_PLAY_MODE=sandbox
+  fi
+
   if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
     echo "== building $IMAGE from $MAIN_REPO"
     docker build -q -t "$IMAGE" "$MAIN_REPO" >/dev/null
@@ -170,12 +206,12 @@ ENV
 
   echo "== seeding a program and two partners"
   compose exec -T worker node worker/index.mjs create-owner owner@example.test >/dev/null
-  sql >/dev/null <<'SQL'
+  sql >/dev/null <<SQL
 update settings
 set business_name = 'BR Sample', website_url = 'http://localhost:3530/',
     onboarding_completed_at = coalesce(onboarding_completed_at, now()),
-    android_package_name = 'network.betterrewards.sample.expo',
-    ios_bundle_id = 'network.betterrewards.sample.expo', app_url_scheme = 'brsample'
+    android_package_name = '$android_id',
+    ios_bundle_id = '$ios_id', app_url_scheme = 'brsample'
 where id = 1;
 insert into programs (
   id, name, slug, is_default, status, destination_url, rate_type, rate_bps, duration_kind,

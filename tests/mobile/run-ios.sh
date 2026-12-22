@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End to end on an iOS simulator: local instance + debug build + Maestro
-# flows + DB checks. One argument picks the app: `revenuecat` tests the
-# sample in expo-revenuecat/, `sdk` tests @betterrewards/expo itself with the app
-# in tests/mobile/sdk-app/. The per-app steps live in flows-<name>.sh.
+# flows + DB checks. One argument picks the app: `app-store` tests the
+# sample in expo-app-store/, `revenuecat` the one in expo-revenuecat/, `sdk` tests @betterrewards/expo itself with the app
+# in tests/mobile/sdk-app/. The per-app steps live in flows-*.sh.
 # Tears down the instance (and a simulator it booted) unless KEEP=1.
 #
 # Build recipe note: this machine's Xcode 27 originally shipped with an
@@ -16,11 +16,7 @@
 # see README.
 set -euo pipefail
 
-if [ $# -ne 1 ] || { [ "$1" != "revenuecat" ] && [ "$1" != "sdk" ]; }; then
-  echo "usage: run-ios.sh <revenuecat|sdk>" >&2
-  exit 2
-fi
-WHICH="$1"
+WHICH="${1:-}"
 
 MOBILE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$MOBILE_DIR/../.." && pwd)"
@@ -28,14 +24,16 @@ INSTANCE="$ROOT_DIR/scripts/instance.sh"
 STATE_DIR="$MOBILE_DIR/.br-local"
 
 case "$WHICH" in
-  revenuecat) APP_DIR="$ROOT_DIR/expo-revenuecat" ;;
-  sdk) APP_DIR="$ROOT_DIR/tests/mobile/sdk-app" ;;
+  app-store) APP_DIR="$ROOT_DIR/expo-app-store" FLOWS=store ;;
+  revenuecat) APP_DIR="$ROOT_DIR/expo-revenuecat" FLOWS=revenuecat ;;
+  sdk) APP_DIR="$ROOT_DIR/tests/mobile/sdk-app" FLOWS=sdk ;;
+  *) echo "usage: run-ios.sh <app-store|revenuecat|sdk>" >&2; exit 2 ;;
 esac
 PLATFORM=ios
 
 # Per-app preparation (SDK test env, or the RevenueCat key check) runs before
 # anything is started, so `revenuecat` without its keys stops here.
-. "$MOBILE_DIR/flows-$WHICH.sh"
+. "$MOBILE_DIR/flows-$FLOWS.sh"
 prepare
 
 mkdir -p "$STATE_DIR"
@@ -116,7 +114,7 @@ wait_idle() {
 run_flow() {
   local name="$1"; shift
   echo "== maestro $name"
-  run_maestro "$@" "$MOBILE_DIR/flows/$WHICH/$name.yaml"
+  run_maestro "$@" "$MOBILE_DIR/flows/$FLOWS/$name.yaml"
 }
 # A simulator on a machine still busy from the build can time out opening a URL.
 open_url() {
