@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 
-export async function POST() {
+export async function POST(request: Request) {
+  // Which button was clicked. Sell only one of the two? Keep its value below and drop this line.
+  const once = (await request.formData()).get("plan") === "once";
   const clickId = (await cookies()).get("betterrewards_referral")?.value;
   const response = await fetch(`${process.env.DODO_API_URL}/checkouts`, {
     method: "POST",
@@ -9,9 +11,14 @@ export async function POST() {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      product_cart: [{ product_id: process.env.DODO_PRODUCT_ID, quantity: 1 }],
+      product_cart: [
+        {
+          product_id: once ? process.env.DODO_ONE_TIME_PRODUCT_ID : process.env.DODO_PRODUCT_ID,
+          quantity: 1,
+        },
+      ],
       return_url: `${process.env.SITE_URL}/success`,
-      // Dodo copies this to the subscription, so renewals are credited too.
+      // Credits the partner. Dodo copies it to a subscription, so renewals count too.
       metadata: clickId ? { betterrewards_referral: clickId } : {},
     }),
   });

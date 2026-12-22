@@ -22,8 +22,15 @@ function loadPaddle(token: string) {
   return paddlePromise;
 }
 
+type Props = {
+  token: string;
+  /** A recurring price sells a subscription, a one-time price a single payment. */
+  priceId: string;
+  label: string;
+};
+
 /** Way 1: Paddle opens its checkout in the browser, so it needs no route of our own. */
-export function BuyButton({ token, priceId }: { token: string; priceId: string }) {
+export function BuyButton({ token, priceId, label }: Props) {
   const [paddle, setPaddle] = useState<Paddle>();
 
   useEffect(() => {
@@ -34,26 +41,20 @@ export function BuyButton({ token, priceId }: { token: string; priceId: string }
     const clickId = window.BetterRewards?.getClickId();
     paddle?.Checkout.open({
       items: [{ priceId, quantity: 1 }],
-      // Paddle copies this to the subscription, so renewals are credited too.
+      // Credits the partner. Paddle copies it to a subscription, so renewals count too.
       ...(clickId ? { customData: { betterrewards_referral: clickId } } : {}),
     });
   }
 
   return (
-    <button
-      type="button"
-      className="buy"
-      aria-label="Buy with Paddle"
-      onClick={openCheckout}
-      disabled={!paddle}
-    >
-      Buy
+    <button type="button" className="buy" onClick={openCheckout} disabled={!paddle}>
+      {label}
     </button>
   );
 }
 
 /** Way 2: Paddle.js opens this button itself, and the snippet adds the click id to it. */
-export function PaddleButton({ token, priceId }: { token: string; priceId: string }) {
+export function PaddleButton({ token, priceId, label }: Props) {
   useEffect(() => {
     void loadPaddle(token);
   }, [token]);
@@ -62,7 +63,7 @@ export function PaddleButton({ token, priceId }: { token: string; priceId: strin
 
   return (
     <a href="#" className="paddle_button link" data-items={JSON.stringify(items)}>
-      paddle_button
+      {label}
     </a>
   );
 }

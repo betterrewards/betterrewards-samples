@@ -32,9 +32,9 @@ appId: network.betterrewards.sample.expo
     timeout: 30000
 - scrollUntilVisible:
     element:
-      id: "revenuecat-buy-button"
+      id: "subscribe-button"
 - tapOn:
-    id: "revenuecat-buy-button"
+    id: "subscribe-button"
 # RevenueCat's own Test Store dialog.
 - extendedWaitUntil:
     visible: "(?i).*valid purchase.*"

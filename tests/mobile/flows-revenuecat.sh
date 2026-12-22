@@ -1,6 +1,6 @@
 # RevenueCat flows for run-ios.sh / run-android.sh (sourced, not run). Tests
-# the sample in expo-revenuecat/: buy without an account, then buy signed in, and
-# check both commissions. The webhook and the public tunnel are made and
+# the sample in expo-revenuecat/: subscribe without an account, subscribe signed in, then
+# buy the one-time product, and check each commission. The webhook and the public tunnel are made and
 # removed by scripts/instance.sh, which reads the keys below.
 
 # What the iOS connect step waits for on this app's first screen.
@@ -28,12 +28,12 @@ after_instance_start() {
 }
 
 # Waits for the partner's commission on a RevenueCat purchase.
-assert_commission() { # partner how
+assert_commission() { # partner how event_type
   local earned=""
   for _ in $(seq 1 90); do
     earned="$("$INSTANCE" sql "select e.kind || ' ' || e.amount || ' ' || e.state from commission_entries e
       join partners p on p.id = e.partner_id join billing_events b on b.id = e.source_event_id
-      where p.name = '$1' and b.provider = 'revenuecat' order by e.created_at desc limit 1")"
+      where p.name = '$1' and b.provider = 'revenuecat' and b.event_type = '$3' order by e.created_at desc limit 1")"
     [ -n "$earned" ] && break
     sleep 1
   done
@@ -43,7 +43,9 @@ assert_commission() { # partner how
 
 run_flows() {
   run_flow without-account
-  assert_commission Alice "a purchase without an account"
+  assert_commission Alice "a subscription without an account" INITIAL_PURCHASE
   run_flow with-account
-  assert_commission Bob "a signed-in user's purchase"
+  assert_commission Bob "a signed-in user's subscription" INITIAL_PURCHASE
+  run_flow buy-once
+  assert_commission Bob "a one-time purchase" NON_RENEWING_PURCHASE
 }

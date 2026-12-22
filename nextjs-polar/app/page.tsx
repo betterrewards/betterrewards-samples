@@ -1,12 +1,15 @@
 export default function PricingPage() {
-  const missing = ["POLAR_ACCESS_TOKEN", "POLAR_PRODUCT_ID"].filter((name) => !process.env[name]);
+  const missing = ["POLAR_ACCESS_TOKEN", "POLAR_PRODUCT_ID", "POLAR_ONE_TIME_PRODUCT_ID"].filter(
+    (name) => !process.env[name],
+  );
   const checkoutLink = process.env.POLAR_CHECKOUT_LINK;
+  const oneTimeCheckoutLink = process.env.POLAR_ONE_TIME_CHECKOUT_LINK;
 
   return (
     <>
       <header>
         <h1>BR Sample Pro</h1>
-        <p>$20 per month.</p>
+        <p>$20 a month, or $50 once.</p>
       </header>
       <div className="providers">
         <section data-testid="way-1">
@@ -15,9 +18,12 @@ export default function PricingPage() {
           {missing.length > 0 ? (
             <Missing names={missing} />
           ) : (
-            <form action="/checkout" method="post">
-              <button className="buy" aria-label="Buy with Polar">
-                Buy
+            <form className="buttons" action="/checkout" method="post">
+              <button className="buy" name="plan" value="subscription">
+                Subscribe, $20 a month
+              </button>
+              <button className="buy" name="plan" value="once">
+                Buy once, $50
               </button>
             </form>
           )}
@@ -28,12 +34,17 @@ export default function PricingPage() {
         <section data-testid="way-2">
           <h2>Way 2: Checkout Link</h2>
           <p>Link to a Polar Checkout Link; the snippet adds the click id when a buyer clicks it.</p>
-          {checkoutLink ? (
-            <a className="link" href={checkoutLink}>
-              Checkout Link
-            </a>
+          {checkoutLink && oneTimeCheckoutLink ? (
+            <div className="buttons">
+              <a className="link" href={checkoutLink}>
+                Subscribe, $20 a month
+              </a>
+              <a className="link" href={oneTimeCheckoutLink}>
+                Buy once, $50
+              </a>
+            </div>
           ) : (
-            <Missing names={["POLAR_CHECKOUT_LINK"]} />
+            <Missing names={["POLAR_CHECKOUT_LINK", "POLAR_ONE_TIME_CHECKOUT_LINK"]} />
           )}
           <p className="hint">
             File to look at: <code>app/layout.tsx</code>

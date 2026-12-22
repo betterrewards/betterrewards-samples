@@ -1,27 +1,39 @@
 # BetterRewards with RevenueCat
 
-A small Expo app for iOS and Android that sells one subscription through RevenueCat and credits the
-partner who sent the buyer. It buys from RevenueCat's Test Store, so you need no App Store or
-Google Play account and nothing is charged.
+Sell through RevenueCat and pay a commission to the partner who sent the buyer. Works for subscriptions
+and for one-time purchases; this small Expo app for iOS and Android sells both. It buys from
+RevenueCat's Test Store, so you need no App Store or Google Play account and nothing is charged.
 
-## How to use
+## What you need to do
 
-Copy this folder into a new project and run it against your own BetterRewards instance:
+1. [**Set up**](#set-up): pass RevenueCat to the BetterRewards provider, and connect RevenueCat to your
+   BetterRewards instance.
+2. **Apply the partner's code** before the purchase. One call without accounts, three with; it depends on
+   whether [your users sign in](#do-your-users-sign-in).
 
-```sh
-npx degit betterrewards/betterrewards-samples/expo-revenuecat my-app
+RevenueCat reports every purchase to the instance itself, so there is nothing else to send.
+
+```
+code "alice"     →   this app              →   RevenueCat               →   BetterRewards
+or her link          keeps the referral        sends it with the sale       credits Alice
 ```
 
-No instance yet? Clone the main repository and this one next to each other; `npm run instance`
-then starts a local one:
+## What do you sell?
 
-```sh
-git clone https://github.com/betterrewards/betterrewards.git
-git clone https://github.com/betterrewards/betterrewards-samples.git
-cd betterrewards-samples/expo-revenuecat
+The steps are the same for both. This is all that differs ([`lib/revenuecat.ts`](lib/revenuecat.ts)):
+
+| | Subscription | One-time purchase |
+| --- | --- | --- |
+| In RevenueCat | A subscription | A non-consumable, or a consumable such as credits |
+| Load it with | `getProducts([id], PRODUCT_CATEGORY.SUBSCRIPTION)` | `getProducts([id], PRODUCT_CATEGORY.NON_SUBSCRIPTION)` |
+| The partner earns on | The first payment and renewals | That one payment |
+
+```ts
+const [product] = await Purchases.getProducts([id], category);
+await Purchases.purchaseStoreProduct(product);
 ```
 
-[Run this sample](#run-this-sample) has the rest of the steps for both.
+If you buy from RevenueCat's offerings (`purchasePackage`), nothing differs at all.
 
 ## Do your users sign in?
 
@@ -34,20 +46,17 @@ cd betterrewards-samples/expo-revenuecat
 | Users and sign-ups in Analytics | Not counted | Counted |
 | In this sample | `app/without-account.tsx` | `app/with-account.tsx` |
 
-Both ways credit the first payment and every renewal.
+Both credit subscriptions, with every renewal, and one-time purchases.
 
 ## Set up
 
-Install the dependencies, then copy the settings file and fill it in:
-
-```sh
-npm install
-cp .env.example .env.local
-```
+In RevenueCat's Test Store, create two products: a subscription `monthly`, for example at $9.99, and a
+non-consumable `lifetime`, for example at $49.99. Sell only one of the two? Skip the other.
 
 `.env.local` takes your Test Store public key as `EXPO_PUBLIC_REVENUECAT_API_KEY`
-(RevenueCat → API keys → the Test Store's public key, `test_…`), the product id as
-`EXPO_PUBLIC_REVENUECAT_PRODUCT_ID` (default `monthly`). `REVENUECAT_V2_SECRET_KEY`
+(RevenueCat → API keys → the Test Store's public key, `test_…`), and the product ids as
+`EXPO_PUBLIC_REVENUECAT_PRODUCT_ID` (default `monthly`) and
+`EXPO_PUBLIC_REVENUECAT_ONE_TIME_PRODUCT_ID` (default `lifetime`). `REVENUECAT_V2_SECRET_KEY`
 and `REVENUECAT_PROJECT_ID` are only there so that `npm run instance` can connect
 RevenueCat for you. Without a public key the app opens on a screen saying so
 instead of crashing.
@@ -184,13 +193,27 @@ Watch out for:
 
 ## Run this sample
 
-You need Node, Xcode or Android Studio (for a simulator or emulator), a RevenueCat project with a
-Test Store subscription, for example `monthly` at $9.99, and Docker for the local instance. The
+You need Node, Xcode or Android Studio (for a simulator or emulator), a RevenueCat project with the
+two Test Store products from [Set up](#set-up), and Docker for the local instance. The
 local instance runs from the main repository next to this one; set `BR_MAIN_REPO` if yours is
 elsewhere.
 
-**With your own instance:** set `BR_INSTANCE_URL` to it, skip `npm run instance`, and use its
-partner codes instead of `alice` and `bob`.
+```sh
+git clone https://github.com/betterrewards/betterrewards.git
+git clone https://github.com/betterrewards/betterrewards-samples.git
+cd betterrewards-samples/expo-revenuecat
+npm install
+cp .env.example .env.local
+```
+
+Fill in `.env.local` as in [Set up](#set-up).
+
+**Already have an instance?** Copy only this folder, set `BR_INSTANCE_URL` to your instance, skip
+`npm run instance`, and use your partners' codes instead of `alice` and `bob`:
+
+```sh
+npx degit betterrewards/betterrewards-samples/expo-revenuecat my-app
+```
 
 Start the local instance and leave it running; it opens a Cloudflare tunnel, so
 **the instance is publicly reachable on the internet while it runs**, and with
@@ -210,13 +233,13 @@ BR_INSTANCE_URL=http://10.0.2.2:3520 npx expo run:android
 
 Then, on the home screen ("Do your users sign in?"), pick a way:
 
-- **Without an account:** enter the code `alice`, tap Apply, tap Buy, and in
-  RevenueCat's Test Store dialog choose "Test valid purchase". The 20%
+- **Without an account:** enter the code `alice`, tap Apply, tap **Subscribe** or **Buy once**,
+  and in RevenueCat's Test Store dialog choose "Test valid purchase". The 20%
   commission shows under **Commissions** in the instance's admin. Open it at the
   address `npm run instance` printed and sign in as `owner@example.test`; the
   sign-in link arrives in the local inbox at <http://localhost:3522>.
-- **With an account:** tap Sign in, enter the code `bob`, tap Apply, tap Buy,
-  and choose "Test valid purchase" the same way.
+- **With an account:** tap Sign in, enter the code `bob`, tap Apply, tap
+  one of the two buttons, and choose "Test valid purchase" the same way.
 
 A Test Store key works in development builds only; Test Store renewals repeat
 every few minutes for a while and then let the subscription expire.
@@ -242,5 +265,5 @@ npm run instance:stop
 ```
 
 This stops the local instance, deletes its local data, and removes the webhook
-it created in RevenueCat. Archive the Test Store product in RevenueCat if you
-created one only for this sample.
+it created in RevenueCat. Archive the Test Store products in RevenueCat if you
+created them only for this sample.

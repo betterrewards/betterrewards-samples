@@ -1,51 +1,57 @@
 # BetterRewards with the App Store
 
-A small Expo app for iOS that sells one subscription directly through the App Store
-(StoreKit 2) and credits the partner who sent the buyer.
+Sell directly through the App Store (StoreKit 2) and pay a commission to the partner who sent the
+buyer. Works for subscriptions and for one-time purchases; this small Expo app for iOS sells both.
 
-## How to use
+## What you need to do
 
-Copy this folder into a new project and run it against your own BetterRewards instance:
+1. [**Set up**](#set-up): create the products, add the BetterRewards provider to the app, and connect
+   the App Store to your BetterRewards instance.
+2. **Apply the partner's code** before the purchase, and **put the referral on the purchase**. Two short
+   calls; which ones depends on whether [your users sign in](#do-your-users-sign-in).
+3. [**Report the purchase**](#report-the-purchase): one call when it is paid. The instance checks it with
+   Apple and credits the partner.
 
-```sh
-npx degit betterrewards/betterrewards-samples/expo-app-store my-app
+```
+code "alice"     →   this app              →   App Store purchase    →   BetterRewards
+or her link          keeps the referral        carries the referral      credits Alice
 ```
 
-No instance yet? Clone the main repository and this one next to each other; `npm run instance`
-then starts a local one:
+## What do you sell?
 
-```sh
-git clone https://github.com/betterrewards/betterrewards.git
-git clone https://github.com/betterrewards/betterrewards-samples.git
-cd betterrewards-samples/expo-app-store
-```
+The steps are the same for both. This is all that differs
+([`lib/app-store.tsx`](lib/app-store.tsx)):
 
-[Run this sample](#run-this-sample) has the rest of the steps for both.
+| | Subscription | One-time purchase |
+| --- | --- | --- |
+| In App Store Connect | An auto-renewable subscription | A non-consumable in-app purchase |
+| Load and buy it with | `type: "subs"` | `type: "in-app"` |
+| Report it with | `reportConversion({ transactionId })` | The same |
+| The partner earns on | The first payment and renewals | That one payment |
+| [Partner discount](#partner-discounts) | Yes | No |
+
+- **Credits, coins and other things people buy again** are one-time purchases too: finish them with
+  `isConsumable: true`.
+- **In the program's product list, choose nothing for the App Store.** Then everything sold there earns. As
+  soon as you choose subscriptions there, only those earn, and one-time products cannot be chosen.
 
 ## Do your users sign in?
 
 | | [Without an account](#without-an-account) | [With an account](#with-an-account) |
 | --- | --- | --- |
 | Use it when | People can buy without signing in | People sign in before they buy |
-| Code you add | `applyCode(code)` and the token from the SDK | `identify(userId)`, `applyCode(code, { userId })` and the same id on the purchase |
-| How the purchase finds the partner | The purchase carries `appAccountToken`: the referral stored on this phone, converted to a UUID | The purchase carries your user id as `appAccountToken`, bound to the code |
+| Before the purchase | `applyCode(code)` | `identify(userId)`, `applyCode(code, { userId })` |
+| On the purchase, as `appAccountToken` | The stored referral as a UUID, from the SDK | Your user id |
 | Code entered on one phone, bought on another | Not credited | Credited |
 | Users and sign-ups in Analytics | Not counted | Counted |
 | In this sample | `app/without-account.tsx` | `app/with-account.tsx` |
 
-Both ways credit the first payment. For renewals, give the app a
+Both credit subscriptions and one-time purchases. For renewals, give the app a
 [notification URL](#report-the-purchase).
 
 ## Set up
 
-Install the dependencies, then copy the settings file and fill it in:
-
-```sh
-npm install
-cp .env.example .env.local
-```
-
-Create the app and the subscription in App Store Connect:
+Create the app and its products in App Store Connect:
 
 1. Create an app for iOS with your bundle id. Your account needs an active Paid Apps agreement;
    without it the store returns no products.
@@ -53,11 +59,15 @@ Create the app and the subscription in App Store Connect:
    monthly at $9.99. Give it a price, a localization and availability in your Sandbox Apple
    Account's country. For this sample it does not have to be submitted, and its status can stay
    **Missing Metadata**.
-3. Create a [Team key](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/connect-app-store.md) with the App Manager role. The instance verifies
+3. Under **In-App Purchases**, create a non-consumable, for example a lifetime unlock at $49.99, with a
+   price, a localization and availability as above. Sell only one of the two? Skip the other; the app
+   shows it as missing.
+4. Create a [Team key](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/connect-app-store.md) with the App Manager role. The instance verifies
    purchases with it.
 
 `.env.local` takes that bundle id as `APP_STORE_BUNDLE_ID` (it also sets the bundle id
-of the native build) and the product id as `EXPO_PUBLIC_APP_STORE_PRODUCT_ID`.
+of the native build), the subscription's product id as `EXPO_PUBLIC_APP_STORE_PRODUCT_ID` and the
+one-time product's as `EXPO_PUBLIC_APP_STORE_ONE_TIME_PRODUCT_ID`.
 `APP_STORE_ISSUER_ID` and `APP_STORE_PRIVATE_KEY_FILE` are only there so that
 `npm run instance` can connect the App Store for you in sandbox mode; never prefix
 them with `EXPO_PUBLIC_`, and keep the `.p8` file's name (`AuthKey_<KEY ID>.p8`).
@@ -118,7 +128,7 @@ const { applyCode, client } = useBetterRewards();
 const applied = await applyCode(code.trim());
 // Right before buying: the referral stored on this phone, as a UUID.
 const token = await client.getAppleAppAccountToken();
-await buy(token);
+await buy("once", token); // or "subscription"
 ```
 
 What happens to the referral: `applyCode` records the code with the instance
@@ -156,7 +166,7 @@ await identify(userId);
 
 // On the paywall, before buying:
 const applied = await applyCode(code.trim(), { userId });
-await buy(userId);
+await buy("once", userId); // or "subscription"
 ```
 
 Sign-out, in your app's sign-out handler ([`app/with-account.tsx`](app/with-account.tsx)):
@@ -195,13 +205,17 @@ Buying only opens the store's purchase sheet. The purchase itself arrives in `St
 ```ts
 // Tells the instance, which checks the purchase with Apple.
 const report = await reportConversion({ transactionId });
-// Also when `report.ok` is false: the buyer has paid.
+// Also when `report.ok` is false: the buyer has paid. `isConsumable` is true for something
+// people buy again and again, such as credits.
 await finishTransaction({ purchase, isConsumable: false });
 ```
 
 The instance looks the transaction up at Apple and books the commission; it never trusts an amount
 from the app. Until a purchase is finished, the App Store delivers it again at every launch, and
 the sample then does the same two steps.
+
+This is the same for a subscription and a one-time purchase, and for a one-time purchase it is all
+there is to report.
 
 The App Store also delivers a renewal to the app the next time it runs, and the sample reports it
 the same way. Do not rely on that: people may not open the app, and refunds never arrive there.
@@ -212,26 +226,41 @@ URL (App Store Connect → your app → App Information). Use the one your backe
 
 ## Partner discounts
 
-Optional: a program can give referred customers a discount. On the App Store that is a second
+Optional, for subscriptions: a program can give referred customers a discount. On the App Store that is a second
 subscription, the referral product, with an introductory offer
 ([how to set it up](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/products-and-store-offers.md)). `getPurchaseAttribution` returns its
-product id, and the sample shows and sells it instead of the normal one
+product id, and the sample shows and sells it instead of the normal one. The App Store has no such
+offer for one-time purchases
 ([`lib/app-store.tsx`](lib/app-store.tsx)):
 
 ```ts
-const attribution = await getPurchaseAttribution({ productId: PRODUCT_ID });
-return attribution?.offerId ?? PRODUCT_ID;
+const attribution = await getPurchaseAttribution({ productId: sku });
+sku = attribution?.offerId ?? sku;
 ```
 
 ## Run this sample
 
-You need Node, Xcode, an iPhone, the app and subscription from [Set up](#set-up), a Sandbox Apple Account from
+You need Node, Xcode, an iPhone, the app and products from [Set up](#set-up), a Sandbox Apple Account from
 the same developer account (App Store Connect → **Users and Access → Sandbox**), and Docker for the
 local instance. The local instance runs from the main repository next to this one; set
 `BR_MAIN_REPO` if yours is elsewhere.
 
-**With your own instance:** set `BR_INSTANCE_URL` to it, skip `npm run instance`, and use its
-partner codes instead of `alice` and `bob`.
+```sh
+git clone https://github.com/betterrewards/betterrewards.git
+git clone https://github.com/betterrewards/betterrewards-samples.git
+cd betterrewards-samples/expo-app-store
+npm install
+cp .env.example .env.local
+```
+
+Fill in `.env.local` as in [Set up](#set-up).
+
+**Already have an instance?** Copy only this folder, set `BR_INSTANCE_URL` to your instance, skip
+`npm run instance`, and use your partners' codes instead of `alice` and `bob`:
+
+```sh
+npx degit betterrewards/betterrewards-samples/expo-app-store my-app
+```
 
 Start the local instance and leave it running; it opens a Cloudflare tunnel, so
 **the instance is publicly reachable on the internet while it runs**, and with
@@ -256,19 +285,20 @@ the instance starts; set it and run the command again.
 
 Then, on the home screen ("Do your users sign in?"), pick a way:
 
-- **Without an account:** enter the code `alice`, tap Apply, tap Buy, and
+- **Without an account:** enter the code `alice`, tap Apply, tap **Subscribe** or **Buy once**, and
   confirm the purchase with your Sandbox Apple Account: nothing is charged. The 20% commission shows under **Commissions**
   in the instance's admin. Open it at the address `npm run instance` printed
   and sign in as `owner@example.test`; the sign-in link arrives in the local
   inbox at <http://localhost:3522>.
-- **With an account:** tap Sign in, enter the code `bob`, tap Apply, tap Buy,
-  and confirm the purchase the same way.
+- **With an account:** tap Sign in, enter the code `bob`, tap Apply, tap one
+  of the two buttons, and confirm the purchase the same way.
 
-If the product row shows `missing`, the store returned no product for the id
-in `.env.local`: check the bundle id, the product id, the agreement and the subscription's status in
-[Set up](#set-up). A new subscription can take a while to appear.
+If a price shows `missing`, the store returned no product for the id
+in `.env.local`: check the bundle id, the product id, the agreement and the product's status in
+[Set up](#set-up). A new product can take a while to appear.
 
-Apple sells a subscription once per Sandbox account; buying it again says `cancelled`. To try the
+Apple sells a subscription or a non-consumable once per Sandbox account; buying it again says
+`cancelled`. To try the
 other way too, clear the account's purchase history (App Store Connect → **Users and Access →
 Sandbox**), wait a few minutes and reopen the app. Or sign in with another Sandbox account on the
 iPhone, under **Settings → Developer → Sandbox Apple Account**.
@@ -281,7 +311,7 @@ iPhone, under **Settings → Developer → Sandbox Apple Account**.
 - Set a **Version 2** App Store Server Notifications URL for production (and
   sandbox, while testing against your instance), as in
   [Report the purchase](#report-the-purchase).
-- Submit the subscription for App Review with your app; a new subscription
+- Submit the products for App Review with your app; a new product
   passes App Review once before it can be sold.
 
 ## Clean up
@@ -290,5 +320,5 @@ iPhone, under **Settings → Developer → Sandbox Apple Account**.
 npm run instance:stop
 ```
 
-This stops the local instance and deletes its local data. Archive the
-subscription in App Store Connect if you created one only for this sample.
+This stops the local instance and deletes its local data. Remove the
+products from sale in App Store Connect if you created them only for this sample.

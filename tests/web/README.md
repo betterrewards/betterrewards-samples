@@ -1,6 +1,6 @@
 # Web tests
 
-Playwright buys both ways in every web sample ([`nextjs-stripe/`](../../nextjs-stripe),
+Playwright buys a subscription and a one-time payment, both ways, in every web sample ([`nextjs-stripe/`](../../nextjs-stripe),
 [`nextjs-paddle/`](../../nextjs-paddle), [`nextjs-polar/`](../../nextjs-polar), [`nextjs-creem/`](../../nextjs-creem),
 [`nextjs-dodo-payments/`](../../nextjs-dodo-payments)) with test cards, and checks that each purchase ends as a
 commission in the local instance.

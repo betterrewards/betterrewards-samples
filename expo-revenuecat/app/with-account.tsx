@@ -3,7 +3,7 @@ import { useFocusEffect } from "expo-router";
 import { ScrollView, Text, TextInput } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { useBetterRewards } from "@betterrewards/expo";
-import { PRODUCT_ID, Purchases, buySubscription } from "../lib/revenuecat";
+import { Purchases, buyProduct, type Plan } from "../lib/revenuecat";
 import { Button, Row, styles } from "../components/ui";
 
 const USER_ID_KEY = "br-sample-revenuecat-user-id";
@@ -91,10 +91,10 @@ export default function WithAccountScreen() {
     if (!applied.ok) setResult(`error ${applied.reason}`);
   }
 
-  async function buy() {
+  async function buy(plan: Plan) {
     setResult("buying");
     try {
-      setResult(`ok ${await buySubscription()}`);
+      setResult(`ok ${await buyProduct(plan)}`);
     } catch (error) {
       setResult(`error ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -159,10 +159,16 @@ export default function WithAccountScreen() {
       {/* Not before RevenueCat has switched to this customer: the purchase
           belongs to it. */}
       <Button
-        testID="revenuecat-buy-button"
-        label={`Buy ${PRODUCT_ID}`}
+        testID="subscribe-button"
+        label="Subscribe"
         disabled={!userId || customer !== userId}
-        onPress={() => void buy()}
+        onPress={() => void buy("subscription")}
+      />
+      <Button
+        testID="buy-once-button"
+        label="Buy once"
+        disabled={!userId || customer !== userId}
+        onPress={() => void buy("once")}
       />
       <Row label="purchase">
         <Text testID="revenuecat-result" style={styles.value} selectable>

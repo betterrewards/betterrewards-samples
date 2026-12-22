@@ -66,9 +66,17 @@ appId: network.betterrewards.sample.expo
       id: "account-token"
       text: "^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|clk_[0-9a-f]{32})$"
     timeout: 30000
-# The store answered: a price, or why there is none.
+# The store answered for both products: a price, or why there is none.
 - extendedWaitUntil:
     visible:
-      id: "store-product"
+      id: "subscription-price"
+      text: "^(?!loading).+"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "one-time-price"
+- extendedWaitUntil:
+    visible:
+      id: "one-time-price"
       text: "^(?!loading).+"
     timeout: 60000

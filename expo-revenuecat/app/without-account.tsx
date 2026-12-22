@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { ScrollView, Text, TextInput } from "react-native";
 import { useBetterRewards } from "@betterrewards/expo";
-import { PRODUCT_ID, Purchases, buySubscription } from "../lib/revenuecat";
+import { Purchases, buyProduct, type Plan } from "../lib/revenuecat";
 import { Button, Row, styles } from "../components/ui";
 
 export default function WithoutAccountScreen() {
@@ -41,10 +41,10 @@ export default function WithoutAccountScreen() {
     if (!applied.ok) setResult(`error ${applied.reason}`);
   }
 
-  async function buy() {
+  async function buy(plan: Plan) {
     setResult("buying");
     try {
-      setResult(`ok ${await buySubscription()}`);
+      setResult(`ok ${await buyProduct(plan)}`);
     } catch (error) {
       setResult(`error ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -94,10 +94,16 @@ export default function WithoutAccountScreen() {
         </Text>
       </Row>
       <Button
-        testID="revenuecat-buy-button"
-        label={`Buy ${PRODUCT_ID}`}
+        testID="subscribe-button"
+        label="Subscribe"
         disabled={!customer}
-        onPress={() => void buy()}
+        onPress={() => void buy("subscription")}
+      />
+      <Button
+        testID="buy-once-button"
+        label="Buy once"
+        disabled={!customer}
+        onPress={() => void buy("once")}
       />
       <Row label="purchase">
         <Text testID="revenuecat-result" style={styles.value} selectable>

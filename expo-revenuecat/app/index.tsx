@@ -7,9 +7,9 @@ export default function HomeScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Do your users sign in?</Text>
       <Text style={styles.value}>
-        Pick the screen that matches your app. Each one sells the same subscription
-        through RevenueCat and credits the partner who sent the buyer; they differ
-        only in how the referral reaches the purchase.
+        Pick the screen that matches your app. Both sell a subscription and
+        a one-time purchase through RevenueCat and credit the partner who sent the
+        buyer; they differ only in how the referral reaches the purchase.
       </Text>
       <Link href="/without-account" asChild>
         <Pressable testID="without-account-link" style={styles.button}>
@@ -25,7 +25,7 @@ export default function HomeScreen() {
       <Text style={styles.value}>
         {"app/without-account.tsx — applyCode(code) on RevenueCat's anonymous customer\n"}
         {"app/with-account.tsx — identify(userId) and Purchases.logIn(userId)\n"}
-        {"lib/revenuecat.ts — Purchases.configure() and buying the product\n"}
+        {"lib/revenuecat.ts — Purchases.configure() and buying a product\n"}
         {"app/_layout.tsx — the provider, with revenueCat={Purchases}"}
       </Text>
     </ScrollView>

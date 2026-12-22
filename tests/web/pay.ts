@@ -56,7 +56,12 @@ async function stripe(page: Page, email: string): Promise<void> {
   await form.getByPlaceholder("ZIP").first().fill("10001");
   // Saving the card for next time would ask for a phone number.
   const saveCard = form.getByRole("checkbox", { name: /^Save my info/ });
-  if (await saveCard.isVisible()) await saveCard.uncheck({ force: true });
+  // Stripe ignores a click while it still updates the form: try again until it holds.
+  await expect(async () => {
+    if (!(await saveCard.isVisible()) || !(await saveCard.isChecked())) return;
+    await saveCard.dispatchEvent("click");
+    await expect(saveCard).not.toBeChecked({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   await submit(page, form.getByRole("button", { name: /^(Subscribe|Pay)( and |$)/ }).last());
 }
 

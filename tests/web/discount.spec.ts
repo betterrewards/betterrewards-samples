@@ -34,14 +34,22 @@ test("stripe: the partner's discount is applied", async ({ browser, page }) => {
     const code = await expectRow(`select c.code from referral_codes c
       join partners p on p.id = c.partner_id where p.name = '${partner}'`);
 
-    await page.goto(`${sampleUrl(stripe)}/?via=${code}`);
-    await expect(page.getByTestId("referral-banner")).toHaveText(`${partner} gave you 10% off`);
-    await page.getByTestId("way-1").getByRole("button").click();
-    await pay.stripe(page, `br-sample-discount-${run}@mailinator.com`);
+    const buy = async (button: RegExp, email: string) => {
+      await page.goto(`${sampleUrl(stripe)}/?via=${code}`);
+      await expect(page.getByTestId("referral-banner")).toHaveText(`${partner} gave you 10% off`);
+      await page.getByTestId("way-1").getByRole("button", { name: button }).click();
+      await pay.stripe(page, email);
+    };
     // 20% of $18, not of $20. The code credits its partner by itself, without the click.
+    await buy(/^Subscribe/, `br-sample-discount-${run}@mailinator.com`);
     await expect
       .poll(() => partnerCommissions(partner), { timeout: 120_000 })
       .toBe("earning 360 pending");
+    // The same discount on a one-time payment: 20% of $45.
+    await buy(/^Buy once/, `br-sample-discount-once-${run}@mailinator.com`);
+    await expect
+      .poll(() => partnerCommissions(partner), { timeout: 120_000 })
+      .toBe("earning 360 pending\nearning 900 pending");
   } finally {
     const coupon = sql(`select coupon_id from programs where name = '${program}'`);
     if (coupon) {

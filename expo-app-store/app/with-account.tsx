@@ -3,7 +3,8 @@ import { useFocusEffect } from "expo-router";
 import { ScrollView, Text, TextInput } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { useBetterRewards } from "@betterrewards/expo";
-import { PRODUCT_ID, USER_ID_KEY, useStore } from "../lib/app-store";
+import { USER_ID_KEY, useStore, type Plan } from "../lib/app-store";
+import { Products } from "../components/products";
 import { Button, Row, styles } from "../components/ui";
 
 function randomUuid(): string {
@@ -24,7 +25,7 @@ function randomUuid(): string {
 
 export default function WithAccountScreen() {
   const { applyCode, clearAttribution, identify, referral } = useBetterRewards();
-  const { buy, productText, ready, result, setResult } = useStore();
+  const { buy, setResult } = useStore();
   /** Undefined until it is read from storage, null when signed out. This stands
       in for your own login: in a real app the id comes from your session. */
   const [userId, setUserId] = useState<string | null>();
@@ -81,11 +82,11 @@ export default function WithAccountScreen() {
     if (!applied.ok) setResult(`error ${applied.reason}`);
   }
 
-  async function onBuy() {
+  async function onBuy(plan: Plan) {
     if (!userId) return;
     setResult("buying");
     // The user id itself is the token the purchase carries.
-    await buy(userId);
+    await buy(plan, userId);
   }
 
   return (
@@ -144,29 +145,8 @@ export default function WithAccountScreen() {
           {userId ?? "none"}
         </Text>
       </Row>
-      <Row label="product">
-        <Text testID="store-product" style={styles.value}>
-          {productText}
-        </Text>
-      </Row>
-      {productText.startsWith("missing") && (
-        <Text style={styles.value}>
-          No product {PRODUCT_ID} came back from the store. See "Set up" in the
-          README for the App Store Connect steps.
-        </Text>
-      )}
       {/* Not before the user id is known: it is the token on the purchase. */}
-      <Button
-        testID="buy-button"
-        label={`Buy ${PRODUCT_ID}`}
-        disabled={!userId || !ready || result === "buying"}
-        onPress={() => void onBuy()}
-      />
-      <Row label="purchase">
-        <Text testID="purchase-result" style={styles.value} selectable>
-          {result}
-        </Text>
-      </Row>
+      <Products disabled={!userId} onBuy={(plan) => void onBuy(plan)} />
     </ScrollView>
   );
 }

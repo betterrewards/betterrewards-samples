@@ -1,68 +1,80 @@
 # BetterRewards with Google Play
 
-A small Expo app for Android that sells one subscription directly through Google Play
-Billing and credits the partner who sent the buyer.
+Sell directly through Google Play (Play Billing) and pay a commission to the partner who sent the
+buyer. Works for subscriptions and for one-time purchases; this small Expo app for Android sells both.
 
-## How to use
+## What you need to do
 
-Copy this folder into a new project and run it against your own BetterRewards instance:
+1. [**Set up**](#set-up): create the products, add the BetterRewards provider to the app, and connect
+   Google Play to your BetterRewards instance.
+2. **Apply the partner's code** before the purchase, and **put the referral on the purchase**. Two short
+   calls; which ones depends on whether [your users sign in](#do-your-users-sign-in).
+3. [**Report the purchase**](#report-the-purchase): one call when it is paid. The instance checks it with
+   Google and credits the partner.
 
-```sh
-npx degit betterrewards/betterrewards-samples/expo-google-play my-app
+```
+code "alice"     →   this app              →   Google Play purchase  →   BetterRewards
+or her link          keeps the referral        carries the referral      credits Alice
 ```
 
-No instance yet? Clone the main repository and this one next to each other; `npm run instance`
-then starts a local one:
+## What do you sell?
 
-```sh
-git clone https://github.com/betterrewards/betterrewards.git
-git clone https://github.com/betterrewards/betterrewards-samples.git
-cd betterrewards-samples/expo-google-play
-```
+The steps are the same for both. This is all that differs
+([`lib/google-play.tsx`](lib/google-play.tsx)):
 
-[Run this sample](#run-this-sample) has the rest of the steps for both.
+| | Subscription | One-time purchase |
+| --- | --- | --- |
+| In Play Console | A subscription with a base plan | A one-time product |
+| Buy it with | The base plan's offer token | No token |
+| Load and buy it with | `type: "subs"` | `type: "in-app"` |
+| Report it with | `purchaseKind: "subscription"` | `purchaseKind: "one_time"` |
+| The partner earns on | The first payment and renewals | That one payment |
+| [Partner discount](#partner-discounts) | Yes | No |
+
+- **Do not forget `purchaseKind: "one_time"`.** Without it the instance looks for a subscription and
+  finds none, so the report earns nothing.
+- **Credits, coins and other things people buy again** are one-time purchases too: finish them with
+  `isConsumable: true`.
+- **In the program's product list, choose nothing for Google Play.** Then everything sold there earns. As
+  soon as you choose subscriptions there, only those earn, and one-time products cannot be chosen.
 
 ## Do your users sign in?
 
 | | [Without an account](#without-an-account) | [With an account](#with-an-account) |
 | --- | --- | --- |
 | Use it when | People can buy without signing in | People sign in before they buy |
-| Code you add | `applyCode(code)` and the id from the SDK | `identify(userId)`, `applyCode(code, { userId })` and the same id on the purchase |
-| How the purchase finds the partner | The purchase carries `obfuscatedAccountId`: the referral stored on this phone, as it is | The purchase carries your user id as `obfuscatedAccountId`, bound to the code |
+| Before the purchase | `applyCode(code)` | `identify(userId)`, `applyCode(code, { userId })` |
+| On the purchase, as `obfuscatedAccountId` | The stored referral, from the SDK | Your user id |
 | Code entered on one phone, bought on another | Not credited | Credited |
 | Users and sign-ups in Analytics | Not counted | Counted |
 | In this sample | `app/without-account.tsx` | `app/with-account.tsx` |
 
-Both ways credit the first payment and every renewal.
+Both credit subscriptions, with every renewal, and one-time purchases.
 
 ## Set up
 
-Install the dependencies, then copy the settings file and fill it in:
-
-```sh
-npm install
-cp .env.example .env.local
-```
-
-Create the app and the subscription in Play Console:
+Create the app and its products in Play Console:
 
 1. Create an app.
 2. Build the sample with your package name and upload it to the internal testing track. Play Console
-   offers subscriptions only after it has seen a build with Google Play Billing. You need this
+   offers products only after it has seen a build with Google Play Billing. You need this
    once; later builds can go straight to your phone or emulator.
    It has to be a release bundle (`.aab`) signed with your own upload key: the project Expo
    generates signs releases with the debug key, which Play Console refuses.
 3. Under **Monetize → Subscriptions**, create a subscription and in it an auto-renewing base plan,
    for example monthly at $9.99, and activate it.
-4. On the internal testing track, open **Testers**, tick an email list with the Google account you
+4. Under **Monetize → One-time products**, create a product, for example a lifetime unlock at $49.99,
+   and activate it. Sell only one of the two? Skip the other; the app shows it as missing.
+5. On the internal testing track, open **Testers**, tick an email list with the Google account you
    will buy with, and save. Open the track's **Join on the web** link with that account and accept.
    Tick the same list under **License testing**, so the account pays with a test card.
-5. Create a [service account](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/connect-google-play.md) and give it access to the app. The
+6. Create a [service account](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/connect-google-play.md) and give it access to the app. The
    instance verifies purchases with it.
 
 `.env.local` takes that package name as `GOOGLE_PLAY_PACKAGE_NAME` (it also sets the
-package name of the native build), and the product and base plan ids as
-`EXPO_PUBLIC_GOOGLE_PLAY_PRODUCT_ID` and `EXPO_PUBLIC_GOOGLE_PLAY_BASE_PLAN_ID`.
+package name of the native build), the subscription and base plan ids as
+`EXPO_PUBLIC_GOOGLE_PLAY_PRODUCT_ID` and `EXPO_PUBLIC_GOOGLE_PLAY_BASE_PLAN_ID`, and the one-time
+product's id as `EXPO_PUBLIC_GOOGLE_PLAY_ONE_TIME_PRODUCT_ID`.
 `GOOGLE_PLAY_SERVICE_ACCOUNT_FILE` is only there so that `npm run instance` can
 connect Google Play for you in sandbox mode; never prefix it with `EXPO_PUBLIC_`.
 
@@ -125,7 +137,7 @@ const { applyCode, client } = useBetterRewards();
 const applied = await applyCode(code.trim());
 // Right before buying: the referral stored on this phone, as it is.
 const token = await client.getGooglePlayObfuscatedAccountId();
-await buy(token);
+await buy("once", token); // or "subscription"
 ```
 
 What happens to the referral: `applyCode` records the code with the instance
@@ -163,7 +175,7 @@ await identify(userId);
 
 // On the paywall, before buying:
 const applied = await applyCode(code.trim(), { userId });
-await buy(userId);
+await buy("once", userId); // or "subscription"
 ```
 
 Sign-out, in your app's sign-out handler ([`app/with-account.tsx`](app/with-account.tsx)):
@@ -201,9 +213,16 @@ Buying only opens the store's purchase sheet. The purchase itself arrives in `St
 
 ```ts
 // Tells the instance, which checks the purchase with Google.
-const report = await reportConversion({ purchaseToken, productId });
+const report = await reportConversion({
+  purchaseToken,
+  productId,
+  // Google looks the two up in different places: without this, a one-time purchase is
+  // not found and earns nothing.
+  purchaseKind: productId === PRODUCTS.once.id ? "one_time" : "subscription",
+});
 // Also when `report.ok` is false: the buyer has paid, and
-// Google refunds a purchase that is not acknowledged within three days.
+// Google refunds a purchase that is not acknowledged within three days. `isConsumable` is
+// true for something people buy again and again, such as credits.
 await finishTransaction({ purchase, isConsumable: false });
 ```
 
@@ -216,17 +235,14 @@ read, so one whose report got lost is never seen, unless you also set up
 
 ## Partner discounts
 
-Optional: a program can give referred customers a discount. On Google Play that is an offer on the
-base plan ([how to set it up](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/products-and-store-offers.md)). `getPurchaseAttribution` returns
-its id, and the sample buys with that offer's token. Google Play always needs a token, so without a
+Optional, for subscriptions: a program can give referred customers a discount. On Google Play that is
+an offer on the base plan ([how to set it up](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/products-and-store-offers.md)). `getPurchaseAttribution` returns
+its id, and the sample buys with that offer's token. A subscription always needs a token, so without a
 discount it is the base plan's own ([`lib/google-play.tsx`](lib/google-play.tsx)):
 
 ```ts
-const attribution = await getPurchaseAttribution({
-  productId: PRODUCT_ID,
-  basePlanId: BASE_PLAN_ID,
-});
-const offers = ((await loadProduct()).subscriptionOffers ?? []).filter(
+const attribution = await getPurchaseAttribution({ productId: sku, basePlanId: BASE_PLAN_ID });
+const offers = ((await loadProduct("subscription")).subscriptionOffers ?? []).filter(
   (offer) => offer.basePlanIdAndroid === BASE_PLAN_ID,
 );
 // With a partner discount, the offer that carries it. Otherwise the base plan itself, which
@@ -238,13 +254,27 @@ const offer =
 
 ## Run this sample
 
-You need Node, Android Studio, the app and subscription from [Set up](#set-up), a phone or an
+You need Node, Android Studio, the app and products from [Set up](#set-up), a phone or an
 emulator **with the Play Store**, signed in with the tester's Google account, and Docker for the
 local instance. The local instance runs from the main repository next to this one; set
 `BR_MAIN_REPO` if yours is elsewhere.
 
-**With your own instance:** set `BR_INSTANCE_URL` to it, skip `npm run instance`, and use its
-partner codes instead of `alice` and `bob`.
+```sh
+git clone https://github.com/betterrewards/betterrewards.git
+git clone https://github.com/betterrewards/betterrewards-samples.git
+cd betterrewards-samples/expo-google-play
+npm install
+cp .env.example .env.local
+```
+
+Fill in `.env.local` as in [Set up](#set-up).
+
+**Already have an instance?** Copy only this folder, set `BR_INSTANCE_URL` to your instance, skip
+`npm run instance`, and use your partners' codes instead of `alice` and `bob`:
+
+```sh
+npx degit betterrewards/betterrewards-samples/expo-google-play my-app
+```
 
 Start the local instance and leave it running; it opens a Cloudflare tunnel, so
 **the instance is publicly reachable on the internet while it runs**, and with
@@ -261,23 +291,24 @@ a phone, set `BR_INSTANCE_URL` to the public address `npm run instance` printed.
 
 Then, on the home screen ("Do your users sign in?"), pick a way:
 
-- **Without an account:** enter the code `alice`, tap Apply, tap Buy, and
+- **Without an account:** enter the code `alice`, tap Apply, tap **Subscribe** or **Buy once**, and
   confirm with the test card Google shows: nothing is charged. The 20% commission shows under **Commissions**
   in the instance's admin. Open it at the address `npm run instance` printed
   and sign in as `owner@example.test`; the sign-in link arrives in the local
   inbox at <http://localhost:3522>.
-- **With an account:** tap Sign in, enter the code `bob`, tap Apply, tap Buy,
-  and confirm the purchase the same way.
+- **With an account:** tap Sign in, enter the code `bob`, tap Apply, tap one
+  of the two buttons, and confirm the purchase the same way.
 
-If the product row shows `missing`, the store returned no product for the id in `.env.local`: check
-the package name, the subscription and its active base plan in [Set up](#set-up), and that the
-device's Play account is a license tester. A new subscription can take a while to appear.
+If a price shows `missing`, the store returned no product for the id in `.env.local`: check
+the package name, that the product (and a subscription's base plan) is active in [Set up](#set-up), and
+that the device's Play account is a license tester. A new product can take a while to appear.
 
 If the price shows but Google says "The item you were attempting to purchase could not be found",
 the account has not accepted the internal test's invitation: see [Set up](#set-up).
 
-Google sells a subscription once per Google account. To try the other way too, cancel the first one
-in the Play Store and wait a few minutes: a test subscription's month lasts five.
+Google sells a subscription, and a one-time product that is not consumed, once per Google account. To
+try the other way too, cancel the subscription in the Play Store and wait a few minutes (a test
+subscription's month lasts five), or refund the one-time order in Play Console and revoke it.
 
 ## Go live
 
@@ -296,4 +327,4 @@ npm run instance:stop
 ```
 
 This stops the local instance and deletes its local data. Deactivate the
-subscription in Play Console if you created one only for this sample.
+products in Play Console if you created them only for this sample.

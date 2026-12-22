@@ -1,15 +1,30 @@
-// Creates a "BR Sample Pro" test product ($20 per month) and writes its id and payment link
-// back to .env.local.
+// Creates two test products, "BR Sample Pro" ($20 a month) and "BR Sample Pro Lifetime" ($50 once),
+// and writes their ids and links back to .env.local.
 //
-//   npm run setup             create (skipped if the ids are already set)
-//   npm run setup -- remove   archive it again and clear the ids
+//   npm run setup             create (skips a product whose id is already set)
+//   npm run setup -- remove   archive them again and clear the ids
 //
 // Test-mode keys only: it refuses a live key.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const ENV_FILE = new URL("../.env.local", import.meta.url);
-const NAME = "BR Sample Pro";
-const PRICE = 2000; // cents, per month
+// Prices are in cents. `id` and `link` are where .env.local keeps the result.
+const PRODUCTS = [
+  {
+    name: "BR Sample Pro",
+    price: 2000,
+    monthly: true,
+    id: "CREEM_PRODUCT_ID",
+    link: "CREEM_PAYMENT_LINK",
+  },
+  {
+    name: "BR Sample Pro Lifetime",
+    price: 5000,
+    monthly: false,
+    id: "CREEM_ONE_TIME_PRODUCT_ID",
+    link: "CREEM_ONE_TIME_PAYMENT_LINK",
+  },
+];
 const env = process.env;
 
 async function call(url, { method = "POST", headers, body } = {}) {
@@ -32,26 +47,24 @@ const creem = (path, method, body) =>
     body,
   });
 
-async function create() {
+async function create({ name, price: amount, monthly }) {
   const product = await creem("products", "POST", {
-    name: NAME,
+    name,
     description: "Test product of the BetterRewards sample",
-    price: PRICE,
+    price: amount,
     currency: "USD",
-    billing_type: "recurring",
-    billing_period: "every-month",
+    ...(monthly
+      ? { billing_type: "recurring", billing_period: "every-month" }
+      : { billing_type: "onetime" }),
     tax_mode: "exclusive",
     tax_category: "saas",
   });
   // Creem refuses a localhost return page here, so its payment link ends on Creem's own page.
-  return {
-    CREEM_PRODUCT_ID: product.id,
-    CREEM_PAYMENT_LINK: `https://creem.io/test/payment/${product.id}`,
-  };
+  return { id: product.id, link: `https://creem.io/test/payment/${product.id}` };
 }
 
-async function remove() {
-  await creem(`products/${env.CREEM_PRODUCT_ID}`, "PATCH", { status: "archived" });
+async function remove(id) {
+  await creem(`products/${id}`, "PATCH", { status: "archived" });
 }
 
 /** Sets variables in .env.local, keeping its other lines. */
@@ -75,23 +88,25 @@ try {
 
 const removeMode = process.argv[2] === "remove";
 const key = env.CREEM_API_KEY;
-const hasIds = Boolean(env.CREEM_PRODUCT_ID);
 if (!key) {
   console.log("Creem: skipped, CREEM_API_KEY is not set");
 } else if (!/^creem_test_/.test(key)) {
   console.error("Creem: skipped, CREEM_API_KEY is not a test-mode key");
   process.exitCode = 1;
-} else if (removeMode !== hasIds) {
-  console.log(`Creem: ${removeMode ? "nothing to remove" : "already set up"}`);
 } else {
-  try {
-    const values = removeMode
-      ? (await remove(), { CREEM_PRODUCT_ID: "", CREEM_PAYMENT_LINK: "" })
-      : await create();
-    save(values);
-    console.log(`Creem: ${removeMode ? "removed" : "created"}`);
-  } catch (error) {
-    console.error(`Creem: ${error.message}`);
-    process.exitCode = 1;
+  for (const product of PRODUCTS) {
+    const label = `Creem, ${product.name}`;
+    if (removeMode !== Boolean(env[product.id])) {
+      console.log(`${label}: ${removeMode ? "nothing to remove" : "already set up"}`);
+      continue;
+    }
+    try {
+      const result = removeMode ? (await remove(env[product.id]), { id: "", link: "" }) : await create(product);
+      save({ [product.id]: result.id, [product.link]: result.link });
+      console.log(`${label}: ${removeMode ? "removed" : "created"}`);
+    } catch (error) {
+      console.error(`${label}: ${error.message}`);
+      process.exitCode = 1;
+    }
   }
 }

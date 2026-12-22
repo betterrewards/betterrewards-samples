@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 
-export async function POST() {
+export async function POST(request: Request) {
+  // Which button was clicked. Sell only one of the two? Keep its value below and drop this line.
+  const once = (await request.formData()).get("plan") === "once";
   const clickId = (await cookies()).get("betterrewards_referral")?.value;
   const response = await fetch(`${process.env.POLAR_API_URL}/v1/checkouts/`, {
     method: "POST",
@@ -9,9 +11,9 @@ export async function POST() {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      products: [process.env.POLAR_PRODUCT_ID],
+      products: [once ? process.env.POLAR_ONE_TIME_PRODUCT_ID : process.env.POLAR_PRODUCT_ID],
       success_url: `${process.env.SITE_URL}/success`,
-      // Polar copies this to the order and the subscription, so renewals are credited too.
+      // Credits the partner. Polar copies it to the order and the subscription, so renewals count too.
       metadata: clickId ? { betterrewards_referral: clickId } : {},
     }),
   });

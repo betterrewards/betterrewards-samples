@@ -1,0 +1,35 @@
+appId: network.betterrewards.sample.expo
+---
+# After with-account: Bob's user is still signed in and buys the one-time product.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "with-account-link"
+    timeout: 60000
+- tapOn:
+    id: "with-account-link"
+- extendedWaitUntil:
+    visible:
+      id: "referral-partner"
+      text: "^Bob$"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "buy-once-button"
+- extendedWaitUntil:
+    visible:
+      id: "revenuecat-customer"
+      text: "^[0-9a-f]{8}-.*"
+    timeout: 30000
+- tapOn:
+    id: "buy-once-button"
+# RevenueCat's own Test Store dialog.
+- extendedWaitUntil:
+    visible: "(?i).*valid purchase.*"
+    timeout: 30000
+- tapOn: "(?i).*valid purchase.*"
+- extendedWaitUntil:
+    visible:
+      id: "revenuecat-result"
+      text: "^ok .*"
+    timeout: 30000

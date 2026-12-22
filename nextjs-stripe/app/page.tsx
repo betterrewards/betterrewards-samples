@@ -1,12 +1,15 @@
 export default function PricingPage() {
-  const missing = ["STRIPE_SECRET_KEY", "STRIPE_PRICE_ID"].filter((name) => !process.env[name]);
+  const missing = ["STRIPE_SECRET_KEY", "STRIPE_PRICE_ID", "STRIPE_ONE_TIME_PRICE_ID"].filter(
+    (name) => !process.env[name],
+  );
   const paymentLink = process.env.STRIPE_PAYMENT_LINK;
+  const oneTimePaymentLink = process.env.STRIPE_ONE_TIME_PAYMENT_LINK;
 
   return (
     <>
       <header>
         <h1>BR Sample Pro</h1>
-        <p>$20 per month.</p>
+        <p>$20 a month, or $50 once.</p>
       </header>
       <div className="providers">
         <section data-testid="way-1">
@@ -15,9 +18,12 @@ export default function PricingPage() {
           {missing.length > 0 ? (
             <Missing names={missing} />
           ) : (
-            <form action="/checkout" method="post">
-              <button className="buy" aria-label="Buy with Stripe">
-                Buy
+            <form className="buttons" action="/checkout" method="post">
+              <button className="buy" name="plan" value="subscription">
+                Subscribe, $20 a month
+              </button>
+              <button className="buy" name="plan" value="once">
+                Buy once, $50
               </button>
             </form>
           )}
@@ -28,12 +34,17 @@ export default function PricingPage() {
         <section data-testid="way-2">
           <h2>Way 2: Payment Link</h2>
           <p>Link to a Stripe Payment Link; the snippet adds the click id when a buyer clicks it.</p>
-          {paymentLink ? (
-            <a className="link" href={paymentLink}>
-              Payment Link
-            </a>
+          {paymentLink && oneTimePaymentLink ? (
+            <div className="buttons">
+              <a className="link" href={paymentLink}>
+                Subscribe, $20 a month
+              </a>
+              <a className="link" href={oneTimePaymentLink}>
+                Buy once, $50
+              </a>
+            </div>
           ) : (
-            <Missing names={["STRIPE_PAYMENT_LINK"]} />
+            <Missing names={["STRIPE_PAYMENT_LINK", "STRIPE_ONE_TIME_PAYMENT_LINK"]} />
           )}
           <p className="hint">
             File to look at: <code>app/layout.tsx</code>

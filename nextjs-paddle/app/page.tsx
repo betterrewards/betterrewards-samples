@@ -1,13 +1,18 @@
 import { BuyButton, PaddleButton } from "./buy";
 
 export default function PricingPage() {
-  const missing = ["PADDLE_CLIENT_TOKEN", "PADDLE_PRICE_ID"].filter((name) => !process.env[name]);
+  const missing = ["PADDLE_CLIENT_TOKEN", "PADDLE_PRICE_ID", "PADDLE_ONE_TIME_PRICE_ID"].filter(
+    (name) => !process.env[name],
+  );
+  const token = process.env.PADDLE_CLIENT_TOKEN!;
+  const priceId = process.env.PADDLE_PRICE_ID!;
+  const oneTimePriceId = process.env.PADDLE_ONE_TIME_PRICE_ID!;
 
   return (
     <>
       <header>
         <h1>BR Sample Pro</h1>
-        <p>$20 per month.</p>
+        <p>$20 a month, or $50 once.</p>
       </header>
       <div className="providers">
         <section data-testid="way-1">
@@ -16,10 +21,10 @@ export default function PricingPage() {
           {missing.length > 0 ? (
             <Missing names={missing} />
           ) : (
-            <BuyButton
-              token={process.env.PADDLE_CLIENT_TOKEN!}
-              priceId={process.env.PADDLE_PRICE_ID!}
-            />
+            <div className="buttons">
+              <BuyButton token={token} priceId={priceId} label="Subscribe, $20 a month" />
+              <BuyButton token={token} priceId={oneTimePriceId} label="Buy once, $50" />
+            </div>
           )}
           <p className="hint">
             File to look at: <code>app/buy.tsx</code>
@@ -31,10 +36,10 @@ export default function PricingPage() {
           {missing.length > 0 ? (
             <Missing names={missing} />
           ) : (
-            <PaddleButton
-              token={process.env.PADDLE_CLIENT_TOKEN!}
-              priceId={process.env.PADDLE_PRICE_ID!}
-            />
+            <div className="buttons">
+              <PaddleButton token={token} priceId={priceId} label="Subscribe, $20 a month" />
+              <PaddleButton token={token} priceId={oneTimePriceId} label="Buy once, $50" />
+            </div>
           )}
           <p className="hint">
             File to look at: <code>app/buy.tsx</code>

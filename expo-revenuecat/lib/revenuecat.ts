@@ -1,7 +1,20 @@
 import { LogBox } from "react-native";
 import Purchases from "react-native-purchases";
 
-export const PRODUCT_ID = process.env.EXPO_PUBLIC_REVENUECAT_PRODUCT_ID ?? "monthly";
+/** What the app sells. RevenueCat looks a product up as one or the other, so it needs the category. */
+export const PRODUCTS = {
+  subscription: {
+    id: process.env.EXPO_PUBLIC_REVENUECAT_PRODUCT_ID ?? "monthly",
+    category: Purchases.PRODUCT_CATEGORY.SUBSCRIPTION,
+  },
+  // Paid once: a non-consumable.
+  once: {
+    id: process.env.EXPO_PUBLIC_REVENUECAT_ONE_TIME_PRODUCT_ID ?? "lifetime",
+    category: Purchases.PRODUCT_CATEGORY.NON_SUBSCRIPTION,
+  },
+};
+
+export type Plan = keyof typeof PRODUCTS;
 
 const apiKey = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY;
 
@@ -24,10 +37,11 @@ if (apiKey) {
  */
 export { Purchases };
 
-/** Buys the one subscription. Needs nothing from BetterRewards; throws with the failure. */
-export async function buySubscription(): Promise<string> {
-  const [product] = await Purchases.getProducts([PRODUCT_ID]);
-  if (!product) throw new Error(`no product ${PRODUCT_ID}`);
+/** Buys one of the products. Needs nothing from BetterRewards; throws with the failure. */
+export async function buyProduct(plan: Plan): Promise<string> {
+  const { id, category } = PRODUCTS[plan];
+  const [product] = await Purchases.getProducts([id], category);
+  if (!product) throw new Error(`no product ${id}`);
   const purchase = await Purchases.purchaseStoreProduct(product);
   return `${purchase.productIdentifier} ${product.priceString}`;
 }

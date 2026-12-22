@@ -7,9 +7,9 @@ export default function HomeScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Do your users sign in?</Text>
       <Text style={styles.value}>
-        Pick the screen that matches your app. Each one sells the same subscription
-        directly through the App Store and credits the partner who sent the buyer;
-        they differ only in how the referral reaches the purchase.
+        Pick the screen that matches your app. Both sell a subscription and
+        a one-time purchase directly through the App Store and credit the partner who
+        sent the buyer; they differ only in how the referral reaches the purchase.
       </Text>
       <Link href="/without-account" asChild>
         <Pressable testID="without-account-link" style={styles.button}>

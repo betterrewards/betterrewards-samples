@@ -1,15 +1,28 @@
-// Creates a "BR Sample Pro" test product ($20 per month) and writes its price id back to
-// .env.local.
+// Creates two test products, "BR Sample Pro" ($20 a month) and "BR Sample Pro Lifetime" ($50 once),
+// and writes their price ids back to .env.local.
 //
-//   npm run setup             create (skipped if the id is already set)
-//   npm run setup -- remove   archive it again and clear the id
+//   npm run setup             create (skips a product whose id is already set)
+//   npm run setup -- remove   archive them again and clear the ids
 //
 // Test-mode keys only: it refuses a live key.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const ENV_FILE = new URL("../.env.local", import.meta.url);
-const NAME = "BR Sample Pro";
-const PRICE = 2000; // cents, per month
+// Prices are in cents. `id` is where .env.local keeps the result.
+const PRODUCTS = [
+  {
+    name: "BR Sample Pro",
+    price: 2000,
+    monthly: true,
+    id: "PADDLE_PRICE_ID",
+  },
+  {
+    name: "BR Sample Pro Lifetime",
+    price: 5000,
+    monthly: false,
+    id: "PADDLE_ONE_TIME_PRICE_ID",
+  },
+];
 const TAG = { created_by: "brn_sample_web" };
 const env = process.env;
 
@@ -34,25 +47,26 @@ const paddle = (path, method, body) =>
     body,
   });
 
-async function create() {
+async function create({ name, price: amount, monthly }) {
   const { data: product } = await paddle("products", "POST", {
-    name: NAME,
+    name,
     tax_category: "standard",
     custom_data: TAG,
   });
   const { data: price } = await paddle("prices", "POST", {
     product_id: product.id,
-    name: "Monthly",
-    description: `${NAME} monthly`,
-    unit_price: { amount: String(PRICE), currency_code: "USD" },
-    billing_cycle: { interval: "month", frequency: 1 },
+    name: monthly ? "Monthly" : "Lifetime",
+    description: monthly ? `${name} monthly` : `${name}, paid once`,
+    unit_price: { amount: String(amount), currency_code: "USD" },
+    // Without a billing cycle it is a one-time price.
+    ...(monthly ? { billing_cycle: { interval: "month", frequency: 1 } } : {}),
     custom_data: TAG,
   });
-  return { PADDLE_PRICE_ID: price.id };
+  return { id: price.id };
 }
 
-async function remove() {
-  const { data: price } = await paddle(`prices/${env.PADDLE_PRICE_ID}`, "PATCH", {
+async function remove(id) {
+  const { data: price } = await paddle(`prices/${id}`, "PATCH", {
     status: "archived",
   });
   await paddle(`products/${price.product_id}`, "PATCH", { status: "archived" });
@@ -79,21 +93,25 @@ try {
 
 const removeMode = process.argv[2] === "remove";
 const key = env.PADDLE_API_KEY;
-const hasIds = Boolean(env.PADDLE_PRICE_ID);
 if (!key) {
   console.log("Paddle: skipped, PADDLE_API_KEY is not set");
 } else if (!/^pdl_sdbx_/.test(key)) {
   console.error("Paddle: skipped, PADDLE_API_KEY is not a test-mode key");
   process.exitCode = 1;
-} else if (removeMode !== hasIds) {
-  console.log(`Paddle: ${removeMode ? "nothing to remove" : "already set up"}`);
 } else {
-  try {
-    const values = removeMode ? (await remove(), { PADDLE_PRICE_ID: "" }) : await create();
-    save(values);
-    console.log(`Paddle: ${removeMode ? "removed" : "created"}`);
-  } catch (error) {
-    console.error(`Paddle: ${error.message}`);
-    process.exitCode = 1;
+  for (const product of PRODUCTS) {
+    const label = `Paddle, ${product.name}`;
+    if (removeMode !== Boolean(env[product.id])) {
+      console.log(`${label}: ${removeMode ? "nothing to remove" : "already set up"}`);
+      continue;
+    }
+    try {
+      const result = removeMode ? (await remove(env[product.id]), { id: "" }) : await create(product);
+      save({ [product.id]: result.id });
+      console.log(`${label}: ${removeMode ? "removed" : "created"}`);
+    } catch (error) {
+      console.error(`${label}: ${error.message}`);
+      process.exitCode = 1;
+    }
   }
 }

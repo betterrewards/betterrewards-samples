@@ -58,7 +58,8 @@ Toolchain (macOS, Apple Silicon):
 For `revenuecat` only: `EXPO_PUBLIC_REVENUECAT_API_KEY` (a Test Store key),
 `REVENUECAT_V2_SECRET_KEY` and `REVENUECAT_PROJECT_ID`, in `expo-revenuecat/.env.local`
 or the environment (see `expo-revenuecat/.env.example`). Without any of them the
-script stops with a message naming the missing one, before starting anything.
+script stops with a message naming the missing one, before starting anything. The Test Store needs
+the subscription `monthly` and the non-consumable `lifetime`.
 
 ## What each flow covers
 
@@ -93,17 +94,19 @@ script stops with a message naming the missing one, before starting anything.
 2. `with-account` — sign in (a random user id), enter `bob`, buy as that
    customer; then Bob's newest RevenueCat commission must be
    `earning <n> pending`.
+3. `buy-once` — the same user buys the one-time product; Bob must have a
+   commission from a `NON_RENEWING_PURCHASE` event.
 
 `app-store` and `google-play` ([`flows/store`](flows/store)) need no store account and stop before
 buying:
 
 1. `without-account` — enter `alice`; the purchase would carry the referral (a UUID on iOS, the
-   click id on Android), and the store answers with a price or why there is none.
+   click id on Android), and the store answers for both products, with a price or why there is none.
 2. `with-account` — sign in, enter `bob`; the purchase would carry the user id. DB: that user is
    bound to Bob's code.
 
-The purchase itself is tested by hand, as in the sample's README ("Run this sample"), once without
-and once with an account.
+The purchase itself is tested by hand, as in the sample's README ("Run this sample"): without and with
+an account, and a subscription and a one-time purchase.
 
 ## Environment notes
 

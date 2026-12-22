@@ -1,15 +1,30 @@
-// Creates a "BR Sample Pro" test product ($20 per month) and a hosted checkout link, and writes
-// their ids and link back to .env.local.
+// Creates two test products, "BR Sample Pro" ($20 a month) and "BR Sample Pro Lifetime" ($50 once),
+// and writes their ids and links back to .env.local.
 //
-//   npm run setup             create (skipped if the ids are already set)
+//   npm run setup             create (skips a product whose id is already set)
 //   npm run setup -- remove   archive them again and clear the ids
 //
 // Test-mode keys only: it refuses a live key.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const ENV_FILE = new URL("../.env.local", import.meta.url);
-const NAME = "BR Sample Pro";
-const PRICE = 2000; // cents, per month
+// Prices are in cents. `id` and `link` are where .env.local keeps the result.
+const PRODUCTS = [
+  {
+    name: "BR Sample Pro",
+    price: 2000,
+    monthly: true,
+    id: "DODO_PRODUCT_ID",
+    link: "DODO_PAYMENT_LINK",
+  },
+  {
+    name: "BR Sample Pro Lifetime",
+    price: 5000,
+    monthly: false,
+    id: "DODO_ONE_TIME_PRODUCT_ID",
+    link: "DODO_ONE_TIME_PAYMENT_LINK",
+  },
+];
 const TAG = { created_by: "brn_sample_web" };
 const env = process.env;
 const SUCCESS_URL = `${env.SITE_URL || "http://localhost:3534"}/success`;
@@ -35,32 +50,36 @@ const dodo = (path, method, body) =>
     body,
   });
 
-async function create() {
+async function create({ name, price: amount, monthly }) {
   const { product_id: id } = await dodo("products", "POST", {
-    name: NAME,
+    name,
     tax_category: "saas",
     price: {
-      type: "recurring_price",
+      type: monthly ? "recurring_price" : "one_time_price",
       currency: "USD",
-      price: PRICE,
+      price: amount,
       discount: 0,
       discount_bps: 0,
       purchasing_power_parity: false,
-      payment_frequency_count: 1,
-      payment_frequency_interval: "Month",
-      subscription_period_count: 10,
-      subscription_period_interval: "Year",
+      ...(monthly
+        ? {
+            payment_frequency_count: 1,
+            payment_frequency_interval: "Month",
+            subscription_period_count: 10,
+            subscription_period_interval: "Year",
+          }
+        : {}),
     },
     metadata: TAG,
   });
   const link = new URL(`https://test.checkout.dodopayments.com/buy/${id}`);
   link.searchParams.set("quantity", "1");
   link.searchParams.set("redirect_url", SUCCESS_URL);
-  return { DODO_PRODUCT_ID: id, DODO_PAYMENT_LINK: link.toString() };
+  return { id, link: link.toString() };
 }
 
-async function remove() {
-  await dodo(`products/${env.DODO_PRODUCT_ID}`, "DELETE");
+async function remove(id) {
+  await dodo(`products/${id}`, "DELETE");
 }
 
 /** Sets variables in .env.local, keeping its other lines. */
@@ -84,23 +103,25 @@ try {
 
 const removeMode = process.argv[2] === "remove";
 const key = env.DODO_API_KEY;
-const hasIds = Boolean(env.DODO_PRODUCT_ID);
 if (!key) {
   console.log("Dodo Payments: skipped, DODO_API_KEY is not set");
 } else if (!/^dodo_test_/.test(key)) {
   console.error("Dodo Payments: skipped, DODO_API_KEY is not a test-mode key");
   process.exitCode = 1;
-} else if (removeMode !== hasIds) {
-  console.log(`Dodo Payments: ${removeMode ? "nothing to remove" : "already set up"}`);
 } else {
-  try {
-    const values = removeMode
-      ? (await remove(), { DODO_PRODUCT_ID: "", DODO_PAYMENT_LINK: "" })
-      : await create();
-    save(values);
-    console.log(`Dodo Payments: ${removeMode ? "removed" : "created"}`);
-  } catch (error) {
-    console.error(`Dodo Payments: ${error.message}`);
-    process.exitCode = 1;
+  for (const product of PRODUCTS) {
+    const label = `Dodo Payments, ${product.name}`;
+    if (removeMode !== Boolean(env[product.id])) {
+      console.log(`${label}: ${removeMode ? "nothing to remove" : "already set up"}`);
+      continue;
+    }
+    try {
+      const result = removeMode ? (await remove(env[product.id]), { id: "", link: "" }) : await create(product);
+      save({ [product.id]: result.id, [product.link]: result.link });
+      console.log(`${label}: ${removeMode ? "removed" : "created"}`);
+    } catch (error) {
+      console.error(`${label}: ${error.message}`);
+      process.exitCode = 1;
+    }
   }
 }

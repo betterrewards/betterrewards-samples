@@ -1,43 +1,37 @@
 # BetterRewards with Creem
 
-A small Next.js app that sells one subscription through Creem and credits the partner who sent the
-buyer.
+Sell through Creem and pay a commission to the partner who sent the buyer. Works for subscriptions and
+for one-time payments; this small Next.js app sells both.
 
-## How to use
+## What you need to do
 
-Copy this folder into a new project and run it against your own BetterRewards instance:
+1. [**Add the snippet**](#1-add-the-snippet) to your site. It remembers which partner sent the visitor.
+2. [**Send the click id to checkout**](#2-send-the-click-id-to-checkout): one field, or
+   nothing to add with a payment link.
+3. [**Connect Creem**](#3-connect-creem) to your BetterRewards instance, so it learns about payments.
 
-```sh
-npx create-next-app@latest my-app --example https://github.com/betterrewards/betterrewards-samples/tree/main/nextjs-creem
+```
+partner's link       your site             Creem checkout        BetterRewards
+?via=alice      →    keeps a click id  →   carries the id   →    credits Alice
 ```
 
-No instance yet? Clone the main repository and this one next to each other; `npm run instance`
-then starts a local one:
+## What do you sell?
 
-```sh
-git clone https://github.com/betterrewards/betterrewards.git
-git clone https://github.com/betterrewards/betterrewards-samples.git
-cd betterrewards-samples/nextjs-creem
-```
+The steps are the same for both. This is all that differs:
 
-[Run this sample](#run-this-sample) has the rest of the steps for both.
-
-## Choose your way
-
-| | Use it when | Code you add |
+| | Subscription | One-time payment |
 | --- | --- | --- |
-| [Way 1: Checkout from your server](#way-1-checkout-from-your-server) | You create the checkout through Creem’s API | The snippet, and one metadata field |
-| [Way 2: Payment link](#way-2-payment-link) | You link to a Creem payment link | Only the snippet |
+| In Creem | A product billed monthly | A product billed once |
+| In your code | Its product id | Its product id, nothing else changes |
+| The partner earns on | The first payment and renewals | That one payment |
+| In this sample, at 20% | $20 a month: $4 each month | $50 once: $10 once |
 
-Both ways credit the first payment and every renewal.
+Your program sets how many renewals count. Refund a payment while its commission is still pending, and
+the commission is taken back.
 
-Selling something once instead of a subscription? Use a one-time product instead; the code stays the
-same.
+## 1. Add the snippet
 
-## Set up
-
-Both ways need the tracking snippet once. Add it to the root layout (see
-[`app/layout.tsx`](app/layout.tsx)):
+Once, in the root layout ([`app/layout.tsx`](app/layout.tsx)):
 
 ```tsx
 import Script from "next/script";
@@ -49,30 +43,35 @@ import Script from "next/script";
 </body>
 ```
 
-`instanceUrl` is the address of your BetterRewards instance. When someone arrives from a partner's
-link (`?via=<code>`), the snippet records the click and keeps its id in the `betterrewards_referral`
-cookie.
+`instanceUrl` is the address of your BetterRewards instance.
 
-Connect Creem to the instance: open **Integrations → Creem** in the admin, paste the same API key
-as `CREEM_API_KEY` in `.env.local`, choose the **sandbox** environment for a test key, and save.
-The instance checks it and creates its own webhook.
+## 2. Send the click id to checkout
 
-## Way 1: Checkout from your server
+There are two ways to open the checkout. Take the one you use:
 
-Copy [`app/checkout/route.ts`](app/checkout/route.ts):
+| | Use it when | Code you add |
+| --- | --- | --- |
+| [Way 1](#way-1-checkout-from-your-server) | You create the checkout through Creem's API | One `metadata` field |
+| [Way 2](#way-2-payment-link) | You link to a Creem payment link | None |
+
+### Way 1: Checkout from your server
+
+Copy [`app/checkout/route.ts`](app/checkout/route.ts). It sells both; `once` marks what differs:
 
 ```ts
 import { cookies } from "next/headers";
 
-export async function POST() {
+export async function POST(request: Request) {
+  // Which button was clicked. Sell only one of the two? Keep its value below and drop this line.
+  const once = (await request.formData()).get("plan") === "once";
   const clickId = (await cookies()).get("betterrewards_referral")?.value;
   const response = await fetch(`${process.env.CREEM_API_URL}/v1/checkouts`, {
     method: "POST",
     headers: { "x-api-key": process.env.CREEM_API_KEY!, "Content-Type": "application/json" },
     body: JSON.stringify({
-      product_id: process.env.CREEM_PRODUCT_ID,
+      product_id: once ? process.env.CREEM_ONE_TIME_PRODUCT_ID : process.env.CREEM_PRODUCT_ID,
       success_url: `${process.env.SITE_URL}/success`,
-      // Creem keeps this on the subscription, so renewals are credited too.
+      // Credits the partner. Creem keeps it on a subscription, so renewals count too.
       metadata: clickId ? { betterrewards_referral: clickId } : {},
     }),
   });
@@ -83,28 +82,33 @@ export async function POST() {
 }
 ```
 
-**What happens to the referral:** the route reads the click id from the cookie and sends it as
-`metadata`. Creem includes it when it reports the payment to your instance, and the instance credits the
-partner. Without a referral the checkout opens as usual.
+Without a referral the checkout opens as usual.
 
-## Way 2: Payment link
-
-Put a Creem payment link on your page. The [snippet](#set-up) is all the code you need.
+### Way 2: Payment link
 
 ```tsx
 <a href={paymentLink}>Payment link</a>
 ```
 
+A link to a one-time product works the same as one to a subscription. The snippet adds the click id
+to the link when someone clicks it.
+
 Creem shows its own page after the payment.
 
-**What happens to the referral:** the snippet adds the click id to the link when someone clicks it.
-The rest is the same as in way 1.
+## 3. Connect Creem
+
+Open **Integrations → Creem** in the admin, paste the same API key as `CREEM_API_KEY` in
+`.env.local`, choose the **sandbox** environment for a test key, and save. The instance checks it and
+creates its own webhook.
 
 ## Run this sample
 
 You need Node 24, a test-mode Creem account, and Docker for the local instance.
 
 ```sh
+git clone https://github.com/betterrewards/betterrewards.git
+git clone https://github.com/betterrewards/betterrewards-samples.git
+cd betterrewards-samples/nextjs-creem
 npm install
 cp .env.example .env.local
 ```
@@ -112,38 +116,44 @@ cp .env.example .env.local
 Add your test API key as `CREEM_API_KEY` in `.env.local`, then:
 
 ```sh
-npm run setup   # creates the $20/month test product, and writes its id and payment link
-npm run instance
+npm run setup      # creates both test products, and writes their ids and payment links
+npm run instance   # starts BetterRewards on this computer
 ```
 
-With the instance running, connect Creem in the admin as described in [Set up](#set-up), then:
+Connect Creem in its admin, as in [step 3](#3-connect-creem). Then:
 
 ```sh
 npm run dev
 ```
 
-The local instance seeds a program with two partners, `alice` and `bob`, at 20% commission. It
-prints its address and an inbox: sign in as `owner@example.test`, and the sign-in link arrives in
-that inbox. **The local instance is publicly reachable through a Cloudflare tunnel while it
-runs.**
+1. Open <http://localhost:3533/?via=alice>: you arrive from Alice's link.
+2. Click **Subscribe** or **Buy once**, and pay with the test card `4111 1111 1111 1111` (any future
+   date, any CVV).
+3. Find Alice's commission under **Commissions** in the admin: $4.00 for the subscription, $10.00 for
+   the one-time payment.
 
-Open <http://localhost:3533/?via=alice>, buy with the test card `4111 1111 1111 1111` (any future
-date, any CVV), and find Alice’s commission under **Commissions**: it shows $4.00 (20% of $20).
+`npm run instance` prints the admin's address and an inbox: sign in as `owner@example.test`, and the
+sign-in link arrives in that inbox. Its program has two partners, `alice` and `bob`, at 20%. **The
+local instance is publicly reachable through a Cloudflare tunnel while it runs.**
 
-**With your own instance:** set `BR_INSTANCE_URL` in `.env.local` to it, skip `npm run instance`, and
-use one of its partner codes instead of `alice`.
+**Already have an instance?** Copy only this folder, set `BR_INSTANCE_URL` in `.env.local`, skip
+`npm run instance`, and use one of your partners' codes instead of `alice`:
+
+```sh
+npx create-next-app@latest my-app --example https://github.com/betterrewards/betterrewards-samples/tree/main/nextjs-creem
+```
 
 ## Go live
 
-Use live keys, ids and links, and set `CREEM_API_URL=https://api.creem.io` in `.env.local` (see
-[`.env.example`](.env.example)). Create the live product in Creem yourself (`npm run setup` only
-creates test ones and refuses live keys), fill in its id and payment link, and connect Creem in the
-admin with the live API key so the instance creates its own webhook. The snippet does not change.
+Use a live API key, live ids and links, and set `CREEM_API_URL=https://api.creem.io` in
+`.env.local` (see [`.env.example`](.env.example)). Create the live products in Creem yourself
+(`npm run setup` only creates test ones and refuses live keys), fill in their ids and payment links,
+and connect Creem in the admin with the live API key. The snippet does not change.
 
 ## Clean up
 
 ```sh
-npm run setup -- remove   # archives the test product, and clears its id and payment link
+npm run setup -- remove   # archives the test products, and clears their ids and payment links
 npm run instance:stop     # stops the local instance, and deletes its data and its webhooks
 ```
 

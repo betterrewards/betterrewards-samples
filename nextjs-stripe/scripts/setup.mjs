@@ -1,15 +1,30 @@
-// Creates a "BR Sample Pro" test product ($20 per month) and a hosted checkout link, and writes
-// their ids and link back to .env.local.
+// Creates two test products, "BR Sample Pro" ($20 a month) and "BR Sample Pro Lifetime" ($50 once),
+// and writes their ids and links back to .env.local.
 //
-//   npm run setup             create (skipped if the ids are already set)
+//   npm run setup             create (skips a product whose id is already set)
 //   npm run setup -- remove   archive them again and clear the ids
 //
 // Test-mode keys only: it refuses a live key.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const ENV_FILE = new URL("../.env.local", import.meta.url);
-const NAME = "BR Sample Pro";
-const PRICE = 2000; // cents, per month
+// Prices are in cents. `id` and `link` are where .env.local keeps the result.
+const PRODUCTS = [
+  {
+    name: "BR Sample Pro",
+    price: 2000,
+    monthly: true,
+    id: "STRIPE_PRICE_ID",
+    link: "STRIPE_PAYMENT_LINK",
+  },
+  {
+    name: "BR Sample Pro Lifetime",
+    price: 5000,
+    monthly: false,
+    id: "STRIPE_ONE_TIME_PRICE_ID",
+    link: "STRIPE_ONE_TIME_PAYMENT_LINK",
+  },
+];
 const TAG = { created_by: "brn_sample_web" };
 const env = process.env;
 const SUCCESS_URL = `${env.SITE_URL || "http://localhost:3530"}/success`;
@@ -34,12 +49,12 @@ const stripe = (path, body) =>
     body: new URLSearchParams(body),
   });
 
-async function create() {
+async function create({ name, price: amount, monthly }) {
   const price = await stripe("prices", {
     currency: "usd",
-    unit_amount: PRICE,
-    "recurring[interval]": "month",
-    "product_data[name]": NAME,
+    unit_amount: amount,
+    ...(monthly ? { "recurring[interval]": "month" } : {}),
+    "product_data[name]": name,
     "metadata[created_by]": TAG.created_by,
   });
   await stripe(`products/${price.product}`, { "metadata[created_by]": TAG.created_by });
@@ -50,20 +65,20 @@ async function create() {
     "after_completion[redirect][url]": SUCCESS_URL,
     "metadata[created_by]": TAG.created_by,
   });
-  return { STRIPE_PRICE_ID: price.id, STRIPE_PAYMENT_LINK: link.url };
+  return { id: price.id, link: link.url };
 }
 
-async function remove() {
+async function remove(id, url) {
   const read = (path) =>
     call(`https://api.stripe.com/v1/${path}`, {
       method: "GET",
       headers: bearer(env.STRIPE_SECRET_KEY),
     });
   // The price is its product's default, so it can only go together with the product.
-  const price = await read(`prices/${env.STRIPE_PRICE_ID}`);
+  const price = await read(`prices/${id}`);
   await stripe(`products/${price.product}`, { active: false });
   const links = await read("payment_links?active=true&limit=100");
-  const link = links.data.find(({ url }) => url === env.STRIPE_PAYMENT_LINK);
+  const link = links.data.find((link) => link.url === url);
   if (link) await stripe(`payment_links/${link.id}`, { active: false });
 }
 
@@ -88,23 +103,25 @@ try {
 
 const removeMode = process.argv[2] === "remove";
 const key = env.STRIPE_SECRET_KEY;
-const hasIds = Boolean(env.STRIPE_PRICE_ID);
 if (!key) {
   console.log("Stripe: skipped, STRIPE_SECRET_KEY is not set");
 } else if (!/^(sk|rk)_test_/.test(key)) {
   console.error("Stripe: skipped, STRIPE_SECRET_KEY is not a test-mode key");
   process.exitCode = 1;
-} else if (removeMode !== hasIds) {
-  console.log(`Stripe: ${removeMode ? "nothing to remove" : "already set up"}`);
 } else {
-  try {
-    const values = removeMode
-      ? (await remove(), { STRIPE_PRICE_ID: "", STRIPE_PAYMENT_LINK: "" })
-      : await create();
-    save(values);
-    console.log(`Stripe: ${removeMode ? "removed" : "created"}`);
-  } catch (error) {
-    console.error(`Stripe: ${error.message}`);
-    process.exitCode = 1;
+  for (const product of PRODUCTS) {
+    const label = `Stripe, ${product.name}`;
+    if (removeMode !== Boolean(env[product.id])) {
+      console.log(`${label}: ${removeMode ? "nothing to remove" : "already set up"}`);
+      continue;
+    }
+    try {
+      const result = removeMode ? (await remove(env[product.id], env[product.link]), { id: "", link: "" }) : await create(product);
+      save({ [product.id]: result.id, [product.link]: result.link });
+      console.log(`${label}: ${removeMode ? "removed" : "created"}`);
+    } catch (error) {
+      console.error(`${label}: ${error.message}`);
+      process.exitCode = 1;
+    }
   }
 }
