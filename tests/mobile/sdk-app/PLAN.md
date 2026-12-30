@@ -29,7 +29,7 @@
 - SDK 来源：
   - 本地开发：主仓库 `plugins/clients/expo` 的 `npm pack` tarball（`BR_SDK=local`，脚本是本目录的 `scripts/use-local-sdk.sh`），能在 SDK 发版前验证改动，同时检验发布包的 `files` 清单
   - 示例仓库 CI：npm 上的 `@betterrewards/expo` 正式版本；SDK 发新版后重跑
-  - 现状（2026-12-21）：`package.json` 固定 npm 上的 0.2.1；本地 tarball 只在验证未发布的 SDK 改动时用，以 `--no-save` 安装
+  - 现状（2026-12-30）：`package.json` 固定 npm 上的 0.3.0；本地 tarball 只在验证未发布的 SDK 改动时用，以 `--no-save` 安装
 - 主仓库的 `e2e-app-store` / `e2e-google-play` 工作流只依赖 bundle ID / package name 和装在手机上的构建，不依赖本仓库代码。
 - 仓库公开后，在主仓库 `plugins/clients/expo/README.md` 加一行指向本示例。
 - 技术栈：Expo SDK 最新版、Expo Router、development build（Expo Go 不加载自定义原生模块）、`expo-secure-store`、`expo-clipboard`；阶段 3 再加直接通过 App Store / Google Play 购买的库。
