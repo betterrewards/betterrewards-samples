@@ -25,13 +25,22 @@ function randomUuid(): string {
 }
 
 export default function WithAccountScreen() {
-  const { applyCode, clearAttribution, identify, referral } = useBetterRewards();
+  const { applyCode, applyCopiedLink, clearAttribution, identify, referral } = useBetterRewards();
   /** Undefined until it is read from storage, null when signed out. This stands
       in for your own login: in a real app the id comes from your session. */
   const [userId, setUserId] = useState<string | null>();
   const [customer, setCustomer] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [result, setResult] = useState("none");
+
+  // iPhone: the partner's link copied on the way to the App Store. Null when there is none.
+  const pickUpCopiedLink = useCallback(
+    async (id: string) => {
+      const copied = await applyCopiedLink({ userId: id });
+      if (copied && !copied.ok) setCode(copied.code);
+    },
+    [applyCopiedLink],
+  );
 
   // Same user id in RevenueCat and in `identify` / `applyCode`: the purchase is
   // then credited even if the referral was entered on another device.
@@ -50,6 +59,7 @@ export default function WithAccountScreen() {
           // Restored session: same as sign-in, without the sign-up.
           await Purchases.logIn(stored);
           await identify(stored);
+          await pickUpCopiedLink(stored);
         }
         const current = await Purchases.getAppUserID();
         if (!stale) setCustomer(current);
@@ -57,7 +67,7 @@ export default function WithAccountScreen() {
       return () => {
         stale = true;
       };
-    }, [identify]),
+    }, [identify, pickUpCopiedLink]),
   );
 
   async function signIn() {
@@ -70,6 +80,7 @@ export default function WithAccountScreen() {
     try {
       await Purchases.logIn(id);
       await identify(id, { signup: true });
+      await pickUpCopiedLink(id);
       setCustomer(await Purchases.getAppUserID());
     } catch (error) {
       setResult(`error ${error instanceof Error ? error.message : String(error)}`);

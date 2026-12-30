@@ -6,7 +6,7 @@ import { Purchases, buyProduct, type Plan } from "../lib/revenuecat";
 import { Button, Row, styles } from "../components/ui";
 
 export default function WithoutAccountScreen() {
-  const { applyCode, referral } = useBetterRewards();
+  const { applyCode, applyCopiedLink, referral } = useBetterRewards();
   const [code, setCode] = useState("");
   const [customer, setCustomer] = useState<string | null>(null);
   // Only because this sample has both screens: someone signed in on the other one is not
@@ -26,12 +26,16 @@ export default function WithoutAccountScreen() {
           return;
         }
         const id = await Purchases.getAppUserID();
-        if (!stale) setCustomer(id);
+        if (stale) return;
+        setCustomer(id);
+        // iPhone: the partner's link copied on the way to the App Store. Null when there is none.
+        const copied = await applyCopiedLink();
+        if (!stale && copied && !copied.ok) setCode(copied.code);
       })().catch((error) => !stale && setResult(`error ${error.message}`));
       return () => {
         stale = true;
       };
-    }, []),
+    }, [applyCopiedLink]),
   );
 
   async function onApplyCode() {

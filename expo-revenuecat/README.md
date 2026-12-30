@@ -117,9 +117,12 @@ code to, so the referral rides on RevenueCat's anonymous customer instead
 ([`app/without-account.tsx`](app/without-account.tsx)):
 
 ```tsx
-const { applyCode, referral } = useBetterRewards();
+const { applyCode, applyCopiedLink, referral } = useBetterRewards();
 
 // On the paywall, before buying:
+// iPhone: the partner's link copied on the way to the App Store, if any (needs trackingDomain).
+await applyCopiedLink();
+// Or the code (or link) the user enters:
 const result = await applyCode(code);
 // referral?.partner.name is who was found.
 ```
@@ -149,7 +152,7 @@ BetterRewards and to RevenueCat, so the referral belongs to the account rather
 than to one phone ([`app/with-account.tsx`](app/with-account.tsx)):
 
 ```tsx
-const { applyCode, identify } = useBetterRewards();
+const { applyCode, applyCopiedLink, identify } = useBetterRewards();
 
 // After sign-in (sign-up only right after the user signed up):
 await Purchases.logIn(userId);
@@ -160,6 +163,7 @@ await Purchases.logIn(userId);
 await identify(userId);
 
 // On the paywall, before buying:
+await applyCopiedLink({ userId }); // iPhone, as above
 const result = await applyCode(code, { userId });
 ```
 
