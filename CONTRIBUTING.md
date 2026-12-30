@@ -67,9 +67,11 @@ expo-revenuecat/
   app/index.tsx            "Do your users sign in?"
   app/without-account.tsx  way 1
   app/with-account.tsx     way 2
-  lib/revenuecat.ts        Purchases.configure and buying a product
-  components/ui.tsx        only styles
-  components/products.tsx  the two stores only: prices and buttons
+  lib/revenuecat.ts        Purchases.configure, logIn and buying a product
+  lib/session.tsx          stands in for the reader's own login
+  components/partner-code.tsx  the code field
+  components/products.tsx  buttons, and for the two stores the prices
+  components/start-over.tsx, ui.tsx  only for the sample: forget everything, styles
 ```
 
 `expo-app-store/` (iOS only) and `expo-google-play/` (Android only) have the same files, with

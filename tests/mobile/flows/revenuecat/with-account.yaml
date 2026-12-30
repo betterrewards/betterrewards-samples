@@ -12,21 +12,11 @@ appId: network.betterrewards.sample.expo
     visible:
       id: "with-account-link"
     timeout: 60000
+# An earlier run may have left its user or referral: the iOS keychain outlives the app.
+- tapOn:
+    id: "start-over-button"
 - tapOn:
     id: "with-account-link"
-# The iOS keychain outlives the app: an earlier run may have left its user signed in.
-- extendedWaitUntil:
-    visible:
-      id: "sign-(in|out)-button"
-      enabled: true
-    timeout: 60000
-- runFlow:
-    when:
-      visible:
-        id: "sign-out-button"
-    commands:
-      - tapOn:
-          id: "sign-out-button"
 - extendedWaitUntil:
     visible:
       id: "user-id"

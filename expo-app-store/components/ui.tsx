@@ -65,6 +65,16 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     flexShrink: 1,
   },
+  regularPrice: {
+    fontSize: 14,
+    color: "#777777",
+    textDecorationLine: "line-through",
+    marginRight: 6,
+  },
+  error: {
+    fontSize: 14,
+    color: "#b3261e",
+  },
   input: {
     borderWidth: 1,
     borderColor: "#999999",
@@ -84,14 +94,12 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     minHeight: 44,
   },
+  pasteButton: {
+    height: 44,
+  },
   buttonText: {
     color: "#ffffff",
     fontSize: 15,
     fontWeight: "600",
-  },
-  buttonRow: {
-    flexDirection: "row",
-    gap: 10,
-    flexWrap: "wrap",
   },
 });

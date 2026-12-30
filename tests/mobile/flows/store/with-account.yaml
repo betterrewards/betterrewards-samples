@@ -12,6 +12,9 @@ appId: network.betterrewards.sample.expo
     visible:
       id: "with-account-link"
     timeout: 60000
+# An earlier run may have left its user or referral: the iOS keychain outlives the app.
+- tapOn:
+    id: "start-over-button"
 - tapOn:
     id: "with-account-link"
 - extendedWaitUntil:
@@ -23,9 +26,11 @@ appId: network.betterrewards.sample.expo
     id: "sign-in-button"
 - extendedWaitUntil:
     visible:
-      id: "user-id"
+      id: "account-token"
       text: "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
     timeout: 30000
+- copyTextFrom:
+    id: "account-token"
 - tapOn:
     id: "code-input"
 - inputText: "bob"
@@ -36,8 +41,7 @@ appId: network.betterrewards.sample.expo
       id: "referral-partner"
       text: "^Bob$"
     timeout: 30000
-- copyTextFrom:
-    id: "user-id"
+# Still the user id, not the referral: the instance knows whose code it is.
 - assertVisible:
     id: "account-token"
     text: "${maestro.copiedText}"

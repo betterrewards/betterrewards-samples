@@ -1,22 +1,24 @@
 import { Stack } from "expo-router";
 import { Linking } from "react-native";
-import { BetterRewardsProvider, type LinkingLike } from "@betterrewards/expo";
+import { BetterRewardsProvider } from "@betterrewards/expo";
 import { StoreProvider } from "../lib/app-store";
-
-// React Native's Linking.getInitialURL() resolves to string | null | undefined,
-// while the SDK's LinkingLike expects string | null — adapt it here. The
-// methods must call through the RN Linking object (not be detached), because
-// RN's addEventListener relies on `this`.
-const linking: LinkingLike = {
-  getInitialURL: async () => (await Linking.getInitialURL()) ?? null,
-  addEventListener: (type, listener) => Linking.addEventListener(type, listener),
-};
+import { SessionProvider, useSession } from "../lib/session";
 
 export default function RootLayout() {
-  // Purchases go through the App Store directly: StoreProvider
-  // (lib/app-store.tsx) reports and finishes each one.
   return (
-    <BetterRewardsProvider linking={linking}>
+    <SessionProvider>
+      <App />
+    </SessionProvider>
+  );
+}
+
+function App() {
+  const { user } = useSession();
+  return (
+    // With an account: `userId` is all the SDK needs to bind the referral to the user, and to keep it
+    // from counting for the next person on this phone. An app without accounts leaves both out.
+    <BetterRewardsProvider linking={Linking} userId={user?.id} userCreatedAt={user?.createdAt}>
+      {/* Purchases go through the App Store directly: this reports and finishes each one. */}
       <StoreProvider>
         <Stack screenOptions={{ headerShown: true, title: "BR Sample" }} />
       </StoreProvider>
