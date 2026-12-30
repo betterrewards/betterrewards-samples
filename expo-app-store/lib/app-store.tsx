@@ -10,6 +10,7 @@ import {
   fetchProducts,
   finishTransaction,
   getPendingTransactionsIOS,
+  isEligibleForIntroOfferIOS,
   isUserCancelledError,
   requestPurchase,
   useIAP,
@@ -36,12 +37,12 @@ export const PRODUCTS = {
 
 export type Plan = keyof typeof PRODUCTS;
 
-/** Where with-account.tsx keeps its user; without-account.tsx checks that nobody is signed in. */
-export const USER_ID_KEY = "br-sample-app-store-user-id";
+/** `now` is what this buyer pays first, "loading", or "missing" and why; `regular` is the price
+    without the partner's discount, when there is one. */
+export type Price = { now: string; regular?: string };
 
 type Store = {
-  /** Each product's price, "loading", or "missing" and why. */
-  prices: Record<Plan, string>;
+  prices: Record<Plan, Price>;
   /** Opens the store's purchase sheet. `accountToken` tells the instance who referred the buyer. */
   buy: (plan: Plan, accountToken: string | null) => Promise<void>;
   /** none | buying | pending | cancelled | ok <product> <report result> | error <message> */
@@ -59,35 +60,46 @@ export function useStore(): Store {
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/** What a new subscriber pays first: the introductory offer's price, or the product's own. */
+async function firstPrice(product: Product | ProductSubscription): Promise<string> {
+  if (product.type !== "subs" || product.platform !== "ios") return product.displayPrice;
+  // A free trial is an introductory offer too; the price to show is the one after it.
+  const intro = product.subscriptionOffers?.find((o) => o.type === "introductory" && o.price > 0);
+  const group = product.subscriptionGroupIdIOS;
+  return intro && group && (await isEligibleForIntroOfferIOS(group))
+    ? intro.displayPrice
+    : product.displayPrice;
+}
+
 // The store can deliver a purchase twice: when it is made, and in the check at launch.
 const handled = new Set<string>();
 
 /** At the root, so a purchase is reported and finished even if its screen is gone by then. */
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const { clickId, getPurchaseAttribution, reportConversion } = useBetterRewards();
-  const [prices, setPrices] = useState<Record<Plan, string>>({
-    subscription: "loading",
-    once: "loading",
+  const { offerFor, ready, reportPurchases } = useBetterRewards();
+  const [prices, setPrices] = useState<Record<Plan, Price>>({
+    subscription: { now: "loading" },
+    once: { now: "loading" },
   });
   const [result, setResult] = useState("none");
 
-  // The product to sell: for a subscription with a partner discount, the referral product that
-  // carries it. The App Store has no such discount for one-time purchases.
+  // The product to sell. For a subscription with a partner discount that is another product, which
+  // `offerFor` names; the App Store has no such discount for one-time purchases.
   const loadProduct = useCallback(
     async (plan: Plan) => {
-      let sku: string = PRODUCTS[plan].id;
-      if (plan === "subscription") {
-        const attribution = await getPurchaseAttribution({ productId: sku });
-        sku = attribution?.offerId ?? sku;
-      }
-      const products = await fetchProducts({ skus: [sku], type: PRODUCTS[plan].type });
-      const found = (products as (Product | ProductSubscription)[] | null)?.find(
-        (item) => item.id === sku,
-      );
-      if (!found) throw new Error(`no product ${sku}`);
-      return found;
+      const { id, type } = PRODUCTS[plan];
+      const partnerId = plan === "subscription" ? offerFor({ productId: id })?.productId : undefined;
+      const products = (await fetchProducts({
+        skus: partnerId ? [id, partnerId] : [id],
+        type,
+      })) as (Product | ProductSubscription)[] | null;
+      const regular = products?.find((item) => item.id === id);
+      if (!regular) throw new Error(`no product ${id}`);
+      // The store does not sell the partner's product (yet): then the regular one.
+      const product = products?.find((item) => item.id === partnerId) ?? regular;
+      return { product, regular };
     },
-    [getPurchaseAttribution],
+    [offerFor],
   );
 
   const handlePurchase = useCallback(
@@ -98,18 +110,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!transactionId || handled.has(transactionId)) return;
       handled.add(transactionId);
       try {
-        // Tells the instance, which checks the purchase with Apple.
-        const report = await reportConversion({ transactionId });
-        // Also when `report.ok` is false: the buyer has paid. `isConsumable` is true for something
-        // people buy again and again, such as credits.
+        // Tells the instance, which checks the purchase with Apple. Nothing comes back for one it
+        // already accepted.
+        const [report] = await reportPurchases([purchase]);
+        // Also when the report failed: the buyer has paid, and the SDK sends a report without an
+        // answer again. `isConsumable` is true for something people buy again and again, such as
+        // credits.
         await finishTransaction({ purchase, isConsumable: false });
-        setResult(`ok ${purchase.productId} ${report.ok ? report.result : report.reason}`);
+        setResult(`ok ${purchase.productId} ${report?.result ?? report?.reason ?? "reported before"}`);
       } catch (error) {
         handled.delete(transactionId);
         setResult(`error ${message(error)}`);
       }
     },
-    [reportConversion],
+    [reportPurchases],
   );
 
   const { connected } = useIAP({
@@ -119,24 +133,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // The store did not answer, so no price will come.
     onError: (error) =>
       setPrices(({ subscription, once }) => {
-        const missing = `missing: ${error.message}`;
+        const missing = { now: `missing: ${error.message}` };
         return {
-          subscription: subscription === "loading" ? missing : subscription,
-          once: once === "loading" ? missing : once,
+          subscription: subscription.now === "loading" ? missing : subscription,
+          once: once.now === "loading" ? missing : once,
         };
       }),
   });
 
-  // Again when the referral changes, so the screen shows the price this buyer pays.
+  // Once the referral is known (`ready`), so the regular price does not show first, and again when it
+  // changes: `loadProduct` follows it.
   useEffect(() => {
-    if (!connected) return;
+    if (!connected || !ready) return;
+    let stale = false;
     for (const plan of ["subscription", "once"] as const) {
-      const show = (price: string) => setPrices((prices) => ({ ...prices, [plan]: price }));
+      const show = (price: Price) =>
+        !stale && setPrices((prices) => ({ ...prices, [plan]: price }));
       loadProduct(plan)
-        .then((product) => show(product.displayPrice))
-        .catch((error) => show(`missing: ${message(error)}`));
+        .then(async ({ product, regular }) => {
+          const now = await firstPrice(product);
+          show(product === regular ? { now } : { now, regular: regular.displayPrice });
+        })
+        .catch((error) => show({ now: `missing: ${message(error)}` }));
     }
-  }, [connected, clickId, loadProduct]);
+    return () => {
+      stale = true;
+    };
+  }, [connected, ready, loadProduct]);
 
   // Purchases whose app was closed before they were finished.
   useEffect(() => {
@@ -149,9 +172,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   async function buy(plan: Plan, accountToken: string | null) {
     setResult("buying");
     try {
-      const { id } = await loadProduct(plan);
+      const { product } = await loadProduct(plan);
       await requestPurchase({
-        request: { apple: { sku: id, appAccountToken: accountToken } },
+        request: { apple: { sku: product.id, appAccountToken: accountToken } },
         type: PRODUCTS[plan].type,
       });
       // The purchase arrives in onPurchaseSuccess above.

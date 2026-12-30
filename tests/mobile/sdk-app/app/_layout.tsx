@@ -1,19 +1,11 @@
 import { Stack } from "expo-router";
 import { Linking } from "react-native";
-import { BetterRewardsProvider, type LinkingLike } from "@betterrewards/expo";
+import { BetterRewardsProvider } from "@betterrewards/expo";
 
-// React Native's Linking.getInitialURL() resolves to string | null | undefined,
-// while the SDK's LinkingLike expects string | null — adapt it here. The
-// methods must call through the RN Linking object (not be detached), because
-// RN's addEventListener relies on `this`.
-const linking: LinkingLike = {
-  getInitialURL: async () => (await Linking.getInitialURL()) ?? null,
-  addEventListener: (type, listener) => Linking.addEventListener(type, listener),
-};
-
+// Without `userId`: this app calls `identify` and `clearAttribution` itself, to test each step.
 export default function RootLayout() {
   return (
-    <BetterRewardsProvider linking={linking}>
+    <BetterRewardsProvider linking={Linking}>
       <Stack screenOptions={{ headerShown: true, title: "BR Sample" }} />
     </BetterRewardsProvider>
   );

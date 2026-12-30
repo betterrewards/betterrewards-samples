@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@betterrewards/expo": "0.4.0",
+    "@betterrewards/expo": "0.5.0",
     "expo": "~58.1.4",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",
     "expo-iap": "6.8.0",

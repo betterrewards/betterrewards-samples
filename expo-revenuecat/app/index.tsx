@@ -1,5 +1,6 @@
 import { Link } from "expo-router";
 import { Pressable, ScrollView, Text } from "react-native";
+import { StartOver } from "../components/start-over";
 import { styles } from "../components/ui";
 
 export default function HomeScreen() {
@@ -21,12 +22,14 @@ export default function HomeScreen() {
           <Text style={styles.buttonText}>With an account</Text>
         </Pressable>
       </Link>
+      <StartOver />
       <Text style={styles.section}>Where to look in the code</Text>
       <Text style={styles.value}>
-        {"app/without-account.tsx — applyCode(code) on RevenueCat's anonymous customer\n"}
-        {"app/with-account.tsx — identify(userId) and Purchases.logIn(userId)\n"}
-        {"lib/revenuecat.ts — Purchases.configure() and buying a product\n"}
-        {"app/_layout.tsx — the provider, with revenueCat={Purchases}"}
+        {"components/partner-code.tsx — the code field, with usePartnerCode()\n"}
+        {"app/without-account.tsx — buying as RevenueCat's anonymous customer\n"}
+        {"app/with-account.tsx — buying as your user\n"}
+        {"lib/revenuecat.ts — Purchases.configure(), logIn(userId) and buying a product\n"}
+        {"app/_layout.tsx — the provider, with the user id and revenueCat={Purchases}"}
       </Text>
     </ScrollView>
   );

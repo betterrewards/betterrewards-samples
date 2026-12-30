@@ -28,7 +28,10 @@ const GROUPS = [
     samples: ["expo-revenuecat", "expo-app-store", "expo-google-play"],
     files: [
       "app/+native-intent.tsx",
+      "components/partner-code.tsx",
+      "components/start-over.tsx",
       "components/ui.tsx",
+      "lib/session.tsx",
       "babel.config.js",
       "tsconfig.json",
       ".gitignore",

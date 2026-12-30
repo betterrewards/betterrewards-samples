@@ -7,8 +7,8 @@ buyer. Works for subscriptions and for one-time purchases; this small Expo app f
 
 1. [**Set up**](#set-up): create the products, add the BetterRewards provider to the app, and connect
    the App Store to your BetterRewards instance.
-2. **Apply the partner's code** before the purchase, and **put the referral on the purchase**. Two short
-   calls; which ones depends on whether [your users sign in](#do-your-users-sign-in).
+2. [**Take the partner's code**](#take-the-partners-code) on the paywall, and **put the referral on the
+   purchase**. What goes there depends on whether [your users sign in](#do-your-users-sign-in).
 3. [**Report the purchase**](#report-the-purchase): one call when it is paid. The instance checks it with
    Apple and credits the partner.
 
@@ -26,7 +26,7 @@ The steps are the same for both. This is all that differs
 | --- | --- | --- |
 | In App Store Connect | An auto-renewable subscription | A non-consumable in-app purchase |
 | Load and buy it with | `type: "subs"` | `type: "in-app"` |
-| Report it with | `reportConversion({ transactionId })` | The same |
+| Report it with | `reportPurchases([purchase])` | The same |
 | The partner earns on | The first payment and renewals | That one payment |
 | [Partner discount](#partner-discounts) | Yes | No |
 
@@ -40,7 +40,7 @@ The steps are the same for both. This is all that differs
 | | [Without an account](#without-an-account) | [With an account](#with-an-account) |
 | --- | --- | --- |
 | Use it when | People can buy without signing in | People sign in before they buy |
-| Before the purchase | `applyCode(code)` | `identify(userId)`, `applyCode(code, { userId })` |
+| What you add | Nothing | Your user id, as the provider's `userId` |
 | On the purchase, as `appAccountToken` | The stored referral as a UUID, from the SDK | Your user id |
 | Code entered on one phone, bought on another | Not credited | Credited |
 | Users and sign-ups in Analytics | Not counted | Counted |
@@ -100,12 +100,15 @@ Wrap the app in the provider, with the store provider at the root
 ([`app/_layout.tsx`](app/_layout.tsx)):
 
 ```tsx
-<BetterRewardsProvider linking={linking}>
+<BetterRewardsProvider linking={Linking} userId={user?.id} userCreatedAt={user?.createdAt}>
   <StoreProvider>
     <Stack />
   </StoreProvider>
 </BetterRewardsProvider>
 ```
+
+`userId` and `userCreatedAt` are for an app [with accounts](#with-an-account); leave both out
+without. `Linking` is React Native's own.
 
 `StoreProvider` ([`lib/app-store.tsx`](lib/app-store.tsx)) is the whole App Store side
 of the integration besides buying: it keeps the store connection and the purchase
@@ -115,91 +118,91 @@ a local one for you from the two `APP_STORE_…` settings in `.env.local`. For y
 instance, connect it once: the admin page **Integrations → App Store** takes the same
 Team key (`.p8` file and Issuer ID) and your bundle id.
 
+## Take the partner's code
+
+The same for both ways. Put it on the paywall, before the purchase
+([`components/partner-code.tsx`](components/partner-code.tsx)):
+
+```tsx
+const { code, setCode, apply, applying, error, partner } = usePartnerCode();
+
+if (partner) return <Text>Referred by {partner}</Text>;
+return (
+  <>
+    <TextInput value={code} onChangeText={setCode} onSubmitEditing={() => void apply()} />
+    <Button label="Apply" disabled={applying} onPress={() => void apply()} />
+    {error && <Text>{ERRORS[error]}</Text>}
+  </>
+);
+```
+
+`usePartnerCode` holds the text, applies it, and says what went wrong (`"unknown_code"` or
+`"try_again"`) or who the partner is, also when a partner's link already told. People can paste the
+partner's link as well as type the code, so do not limit the field's length.
+
+An iPhone app does not learn which link led to the App Store. When the visitor taps the App Store
+button on the partner's page, that page copies the link, and `usePartnerCode` looks for it once per
+install; iOS asks the user first. This needs `trackingDomain`. The sample also shows the system's
+paste button, which pastes without asking.
+
 ## Without an account
 
-Use this when people can buy without signing in. There is no user id to bind a
-code to, so the purchase itself carries the referral, as its `appAccountToken`
+Use this when people can buy without signing in. There is no user id to bind a code to, so the
+purchase itself carries the referral, as its `appAccountToken`
 ([`app/without-account.tsx`](app/without-account.tsx)):
 
 ```tsx
-const { applyCode, applyCopiedLink, client } = useBetterRewards();
+const { client } = useBetterRewards();
 
-// On the paywall, before buying:
-// iPhone: the partner's link copied on the way to the App Store, if any (needs trackingDomain).
-await applyCopiedLink();
-// Or the code (or link) the user enters:
-const applied = await applyCode(code.trim());
-// Right before buying: the referral stored on this phone, as a UUID.
+// Right before buying: the referral stored on this phone, as a UUID for StoreKit.
 const token = await client.getAppleAppAccountToken();
 await buy("once", token); // or "subscription"
 ```
 
-What happens to the referral: `applyCode` records the code with the instance
-and stores the referral on the phone. `getAppleAppAccountToken()` converts that
-stored referral to a UUID (on the phone, with no network call), and buying passes
-it as StoreKit's `appAccountToken`. When the purchase is reported (or Apple tells
-the instance about it, below), the instance verifies the signed transaction,
-reads the token back to the referral, and credits the partner for the first
-payment and every renewal. Nobody is identified, so Analytics counts no user or
-sign-up for this purchase. Without a referral the token is `null`, and the
-purchase simply carries no token.
+What happens to the referral: applying the code records it with the instance and stores the
+referral on the phone. `getAppleAppAccountToken()` reads it from there, with no network
+call. When the purchase is reported (or Apple tells the instance about it, below), the instance
+verifies it with Apple, reads the token back to the referral, and credits the partner for the first
+payment and every renewal. Nobody is identified, so Analytics counts no user or sign-up for this
+purchase. Without a referral the token is `null`, and the purchase simply carries none.
 
 Watch out for:
 
-- **The code must be entered on the phone that buys, before buying.** The
-  token comes from the referral stored on that phone; a code entered on another
-  phone is not stored here, and a binding made after a purchase never claims
-  that purchase or its renewals.
+- **The code must be entered on the phone that buys, before buying.** The token comes from the
+  referral stored on that phone; a code entered on another phone is not stored here, and a binding
+  made after a purchase never claims that purchase or its renewals.
 
 ## With an account
 
-Use this when people sign in before they buy. The same user id goes to
-BetterRewards and, as `appAccountToken`, to the App Store, so the referral
-belongs to the account rather than to one phone
-([`app/with-account.tsx`](app/with-account.tsx)):
+Use this when people sign in before they buy. The same user id goes to the BetterRewards provider
+and, as `appAccountToken`, to the App Store, so the referral belongs to the account rather than to one phone
+([`app/_layout.tsx`](app/_layout.tsx), [`app/with-account.tsx`](app/with-account.tsx)):
 
 ```tsx
-const { applyCode, applyCopiedLink, identify } = useBetterRewards();
+// app/_layout.tsx: `user` is your own session. Undefined while it loads, and after a sign-out.
+<BetterRewardsProvider linking={Linking} userId={user?.id} userCreatedAt={user?.createdAt}>
 
-// After sign-in (sign-up only right after the user signed up):
-await identify(userId, { signup: true });
-
-// On launch with a restored session, the same without the sign-up:
-await identify(userId);
-
-// On the paywall, before buying:
-await applyCopiedLink({ userId }); // iPhone, as above
-const applied = await applyCode(code.trim(), { userId });
-await buy("once", userId); // or "subscription"
+// The paywall:
+await buy("once", user.id); // or "subscription"
 ```
 
-Sign-out, in your app's sign-out handler ([`app/with-account.tsx`](app/with-account.tsx)):
+What happens to the referral: the SDK binds the user to the referral on the phone, whether it came
+from a link or a code, before or after signing in. The purchase carries the user id, and the
+instance credits the partner that id is bound to, even if the code was entered on another phone.
+That covers the first payment and every renewal. The user also counts in Analytics, and as a
+sign-up when `userCreatedAt` is less than an hour ago.
 
-```tsx
-await clearAttribution();
-```
-
-What happens to the referral: `identify` binds the referral already on the
-phone to the user id, and `applyCode(code, { userId })` binds the entered code
-to it in the same request. The purchase carries that user id as its
-`appAccountToken`, and the instance credits the partner the id is bound to,
-even if the code was entered on another phone. That covers the first payment
-and every renewal. The user also counts in Analytics, and as a sign-up when
-`identify` carries `{ signup: true }` while a referral is stored.
+After a sign-out the referral waits for the same user to come back. When somebody else signs in on
+the phone it is dropped, so it never counts for the wrong person. There is nothing to call.
 
 Watch out for:
 
-- **Pass exactly the same id** to `identify` / `applyCode` and to the purchase.
-  They are compared ignoring case and across platforms, so use one id per user
-  everywhere. On the App Store the id must be a UUID, because StoreKit only
-  accepts a UUID as `appAccountToken`.
-- **Use ids nobody can guess** (random UUIDs, not sequential numbers): anyone
-  who knows an id can change its binding, which decides who is credited for
-  that user's next purchase.
-- **Call `identify` on launch with a restored session**, not only at sign-in,
-  so the referral on the phone is bound again.
-- **Call `clearAttribution()` on sign-out** (as above), so the next person on
-  this phone does not inherit the referral or the user id.
+- **The id must be the same** in the provider and on the purchase. Ids are compared ignoring case and
+  across platforms, so use one id per user everywhere. On the App
+  Store the id must be a UUID, because StoreKit accepts nothing else as `appAccountToken`.
+- **Use ids nobody can guess** (random UUIDs, not sequential numbers): anyone who knows an id can
+  change its binding, which decides who is credited for that user's next purchase.
+- **Pass ids of signed-in users only**, not a guest id that changes at sign-up.
 
 ## Report the purchase
 
@@ -207,10 +210,12 @@ Buying only opens the store's purchase sheet. The purchase itself arrives in `St
 ([`lib/app-store.tsx`](lib/app-store.tsx)), which does two things, in this order:
 
 ```ts
-// Tells the instance, which checks the purchase with Apple.
-const report = await reportConversion({ transactionId });
-// Also when `report.ok` is false: the buyer has paid. `isConsumable` is true for something
-// people buy again and again, such as credits.
+// Tells the instance, which checks the purchase with Apple. Nothing comes back for one it
+// already accepted.
+const [report] = await reportPurchases([purchase]);
+// Also when the report failed: the buyer has paid, and the SDK sends a report without an
+// answer again. `isConsumable` is true for something people buy again and again, such as
+// credits.
 await finishTransaction({ purchase, isConsumable: false });
 ```
 
@@ -230,17 +235,24 @@ URL (App Store Connect → your app → App Information). Use the one your backe
 
 ## Partner discounts
 
-Optional, for subscriptions: a program can give referred customers a discount. On the App Store that is a second
-subscription, the referral product, with an introductory offer
-([how to set it up](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/products-and-store-offers.md)). `getPurchaseAttribution` returns its
-product id, and the sample shows and sells it instead of the normal one. The App Store has no such
-offer for one-time purchases
-([`lib/app-store.tsx`](lib/app-store.tsx)):
+Optional, for subscriptions: a program can give referred customers a discount. On the App Store that
+is a second subscription in the same group: at the same price with an introductory offer, or simply
+cheaper ([how to choose and set it up](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/products-and-store-offers.md)).
+`offerFor` names the product to sell instead, and the sample loads both, shows the regular price
+struck through, and sells the partner's ([`lib/app-store.tsx`](lib/app-store.tsx),
+[`components/products.tsx`](components/products.tsx)):
 
 ```ts
-const attribution = await getPurchaseAttribution({ productId: sku });
-sku = attribution?.offerId ?? sku;
+const { offerFor, ready } = useBetterRewards();
+
+const partnerId = offerFor({ productId: id })?.productId; // undefined: sell the regular one
+const products = await fetchProducts({ skus: partnerId ? [id, partnerId] : [id], type });
 ```
+
+- **Wait for `ready`** before showing prices, or the regular one shows first.
+- **When the store does not return the partner's product** (not approved yet, not sold in that
+  country), the sample sells the regular one.
+- The App Store has no such offer for one-time purchases.
 
 ## Run this sample
 
