@@ -122,9 +122,12 @@ code to, so the purchase itself carries the referral, as its `appAccountToken`
 ([`app/without-account.tsx`](app/without-account.tsx)):
 
 ```tsx
-const { applyCode, client } = useBetterRewards();
+const { applyCode, applyCopiedLink, client } = useBetterRewards();
 
 // On the paywall, before buying:
+// iPhone: the partner's link copied on the way to the App Store, if any (needs trackingDomain).
+await applyCopiedLink();
+// Or the code (or link) the user enters:
 const applied = await applyCode(code.trim());
 // Right before buying: the referral stored on this phone, as a UUID.
 const token = await client.getAppleAppAccountToken();
@@ -156,7 +159,7 @@ belongs to the account rather than to one phone
 ([`app/with-account.tsx`](app/with-account.tsx)):
 
 ```tsx
-const { applyCode, identify } = useBetterRewards();
+const { applyCode, applyCopiedLink, identify } = useBetterRewards();
 
 // After sign-in (sign-up only right after the user signed up):
 await identify(userId, { signup: true });
@@ -165,6 +168,7 @@ await identify(userId, { signup: true });
 await identify(userId);
 
 // On the paywall, before buying:
+await applyCopiedLink({ userId }); // iPhone, as above
 const applied = await applyCode(code.trim(), { userId });
 await buy("once", userId); // or "subscription"
 ```

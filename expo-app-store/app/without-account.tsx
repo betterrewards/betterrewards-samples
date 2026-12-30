@@ -8,7 +8,7 @@ import { Products } from "../components/products";
 import { Button, Row, styles } from "../components/ui";
 
 export default function WithoutAccountScreen() {
-  const { applyCode, client, referral } = useBetterRewards();
+  const { applyCode, applyCopiedLink, client, referral } = useBetterRewards();
   const { buy, setResult } = useStore();
   const [code, setCode] = useState("");
   const [accountToken, setAccountToken] = useState<string | null>(null);
@@ -36,12 +36,17 @@ export default function WithoutAccountScreen() {
         const stored = await SecureStore.getItemAsync(USER_ID_KEY).catch(() => null);
         if (stale) return;
         setSignedInElsewhere(Boolean(stored));
-        if (!stored) await refreshToken();
+        if (stored) return;
+        // iPhone: the partner's link copied on the way to the App Store. Null when there is none.
+        const copied = await applyCopiedLink();
+        if (stale) return;
+        if (copied && !copied.ok) setCode(copied.code);
+        await refreshToken();
       })().catch((error) => !stale && setResult(`error ${error.message}`));
       return () => {
         stale = true;
       };
-    }, [refreshToken, setResult]),
+    }, [applyCopiedLink, refreshToken, setResult]),
   );
 
   async function onApplyCode() {

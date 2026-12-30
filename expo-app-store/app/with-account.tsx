@@ -24,12 +24,21 @@ function randomUuid(): string {
 }
 
 export default function WithAccountScreen() {
-  const { applyCode, clearAttribution, identify, referral } = useBetterRewards();
+  const { applyCode, applyCopiedLink, clearAttribution, identify, referral } = useBetterRewards();
   const { buy, setResult } = useStore();
   /** Undefined until it is read from storage, null when signed out. This stands
       in for your own login: in a real app the id comes from your session. */
   const [userId, setUserId] = useState<string | null>();
   const [code, setCode] = useState("");
+
+  // iPhone: the partner's link copied on the way to the App Store. Null when there is none.
+  const pickUpCopiedLink = useCallback(
+    async (id: string) => {
+      const copied = await applyCopiedLink({ userId: id });
+      if (copied && !copied.ok) setCode(copied.code);
+    },
+    [applyCopiedLink],
+  );
 
   // The same user id goes to identify / applyCode and, as the purchase
   // token, to the store: the purchase is then credited even if the
@@ -47,12 +56,13 @@ export default function WithAccountScreen() {
         if (stored) {
           // Restored session: same as sign-in, without the sign-up.
           await identify(stored);
+          await pickUpCopiedLink(stored);
         }
       })().catch((error) => !stale && setResult(`error ${error.message}`));
       return () => {
         stale = true;
       };
-    }, [identify, setResult]),
+    }, [identify, pickUpCopiedLink, setResult]),
   );
 
   async function signIn() {
@@ -64,6 +74,7 @@ export default function WithAccountScreen() {
     setResult("none");
     try {
       await identify(id, { signup: true });
+      await pickUpCopiedLink(id);
     } catch (error) {
       setResult(`error ${error instanceof Error ? error.message : String(error)}`);
     }
