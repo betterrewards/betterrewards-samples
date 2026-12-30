@@ -95,9 +95,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // not found and earns nothing.
           purchaseKind: productId === PRODUCTS.once.id ? "one_time" : "subscription",
         });
-        // Also when `report.ok` is false: the buyer has paid, and
-        // Google refunds a purchase that is not acknowledged within three days. `isConsumable` is
-        // true for something people buy again and again, such as credits.
+        // Also when `report.ok` is false: the buyer has paid, and the SDK sends a report that got no
+        // answer again at the next launch. Google refunds a purchase that is not acknowledged within
+        // three days. `isConsumable` is true for something people buy again and again, such as credits.
         await finishTransaction({ purchase, isConsumable: false });
         setResult(`ok ${purchase.productId} ${report.ok ? report.result : report.reason}`);
       } catch (error) {

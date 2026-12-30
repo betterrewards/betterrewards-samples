@@ -224,9 +224,9 @@ const report = await reportConversion({
   // not found and earns nothing.
   purchaseKind: productId === PRODUCTS.once.id ? "one_time" : "subscription",
 });
-// Also when `report.ok` is false: the buyer has paid, and
-// Google refunds a purchase that is not acknowledged within three days. `isConsumable` is
-// true for something people buy again and again, such as credits.
+// Also when `report.ok` is false: the buyer has paid, and the SDK sends a report that got no
+// answer again at the next launch. Google refunds a purchase that is not acknowledged within
+// three days. `isConsumable` is true for something people buy again and again, such as credits.
 await finishTransaction({ purchase, isConsumable: false });
 ```
 
@@ -234,8 +234,16 @@ The instance looks the purchase up at Google and books the commission; it never 
 from the app. After that it checks renewals and refunds itself, every 12 hours.
 
 **The report is how the instance learns about the purchase.** Google has no list of purchases to
-read, so one whose report got lost is never seen, unless you also set up
-[Real-time developer notifications](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/connect-google-play.md): do that before you go live.
+read, so the app makes sure the report arrives:
+
+- **No connection, or the instance does not answer.** The SDK (0.3.0 or later) keeps the report on
+  the phone for up to 30 days and sends it again at the next launch.
+- **The app is closed before it reports.** The purchase is not acknowledged yet, so
+  `getAvailablePurchases()` returns it at the next launch and the sample does the same two steps.
+
+Only a buyer whose report failed and who never opens the app again is missed. To catch them too, set
+up
+[Real-time developer notifications](https://github.com/betterrewards/betterrewards/blob/main/docs/guides/connect-google-play.md).
 
 ## Partner discounts
 
@@ -319,9 +327,8 @@ subscription's month lasts five), or refund the one-time order in Play Console a
 - Point `BR_INSTANCE_URL` at your real instance (HTTPS), set `trackingDomain`
   if it has a short-link domain, connect Google Play to it as in
   [Set up](#set-up), and prebuild again.
-- Set up Real-time developer notifications (Pub/Sub) on the instance, as in
-  [Report the purchase](#report-the-purchase), so renewals are seen even when
-  a report never arrives.
+- Optional: set up Real-time developer notifications (Pub/Sub) on the instance, as in
+  [Report the purchase](#report-the-purchase), as a safety net for reports that never arrive.
 - Promote the app from the testing track to production in Play Console.
 
 ## Clean up
