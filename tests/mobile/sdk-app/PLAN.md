@@ -83,7 +83,7 @@
 
 ## 前置条件（阶段 3 仍缺）
 
-- `eas-cli`（`eas build --local` 仍需登录 Expo 账号并 `eas init` 绑定项目）；它是本 App 的 devDependency，用 `npx eas` 跑，不需要全局安装
+- `eas-cli`（`eas build --local` 仍需登录 Expo 账号并 `eas init` 绑定项目）；用 `npx eas-cli@latest` 跑，不装进本 App：它带进来的旧依赖有很多漏洞告警
 - Expo 账号（EAS 本地构建也要登录）
 - App Store Connect 和 Play Console 里新建 `network.betterrewards.sample.expo`（这两处都不能用 API 建 App）
 - iOS 本地构建真机签名：Apple Developer 证书和描述文件（`eas credentials` 可生成）
