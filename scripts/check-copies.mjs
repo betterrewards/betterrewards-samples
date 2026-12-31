@@ -14,6 +14,7 @@ const GROUPS = [
       "nextjs-polar",
       "nextjs-creem",
       "nextjs-dodo-payments",
+      "nextjs-waffo-pancake",
     ],
     files: [
       "app/success/page.tsx",

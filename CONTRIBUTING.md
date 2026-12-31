@@ -5,6 +5,7 @@ provider opens one folder and finds everything there.
 
 ```
 nextjs-stripe/  nextjs-paddle/  nextjs-polar/  nextjs-creem/  nextjs-dodo-payments/
+nextjs-waffo-pancake/
 expo-app-store/  expo-google-play/  expo-revenuecat/
 scripts/        instance.sh starts a BetterRewards instance on this computer, for all samples
 tests/web/      buys through the web samples
@@ -40,6 +41,7 @@ nextjs-<provider>/
   app/success/page.tsx
   app/referral-status.tsx  only for following along: which referral the snippet stored
   app/globals.css
+  app/product-link.tsx   Waffo Pancake only, way 2: the link with the partner's discount code
   lib/partner-discount.ts  Stripe only: the partner's promotion code
   scripts/setup.mjs      `npm run setup` creates the two test products, `npm run setup -- remove` archives them
   package.json  package-lock.json  tsconfig.json  next.config.ts  .gitignore
@@ -55,6 +57,7 @@ Copies that must stay identical: `app/success/page.tsx`, `app/referral-status.ts
 | `nextjs-polar` | <http://localhost:3532> |
 | `nextjs-creem` | <http://localhost:3533> |
 | `nextjs-dodo-payments` | <http://localhost:3534> |
+| `nextjs-waffo-pancake` | <http://localhost:3535> |
 
 ## A mobile sample
 

@@ -2,7 +2,7 @@
 
 Playwright buys a subscription and a one-time payment, both ways, in every web sample ([`nextjs-stripe/`](../../nextjs-stripe),
 [`nextjs-paddle/`](../../nextjs-paddle), [`nextjs-polar/`](../../nextjs-polar), [`nextjs-creem/`](../../nextjs-creem),
-[`nextjs-dodo-payments/`](../../nextjs-dodo-payments)) with test cards, and checks that each purchase ends as a
+[`nextjs-dodo-payments/`](../../nextjs-dodo-payments), [`nextjs-waffo-pancake/`](../../nextjs-waffo-pancake)) with test cards, and checks that each purchase ends as a
 commission in the local instance.
 
 Needs the local instance running (`npm run instance` in a sample folder, or
