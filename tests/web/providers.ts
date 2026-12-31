@@ -12,7 +12,7 @@ export type Sample = {
   folder: string;
   port: number;
   /** Key of this provider in pay.ts. */
-  payId: "stripe" | "paddle" | "polar" | "creem" | "dodo";
+  payId: "stripe" | "paddle" | "polar" | "creem" | "dodo" | "waffo";
   /** Settings that must be set (in the environment, or in the sample's .env.local) to test both ways. */
   required: string[];
 };
@@ -80,6 +80,20 @@ export const SAMPLES: Sample[] = [
       "DODO_PAYMENT_LINK",
       "DODO_ONE_TIME_PRODUCT_ID",
       "DODO_ONE_TIME_PAYMENT_LINK",
+    ],
+  },
+  {
+    id: "waffo-pancake",
+    folder: "nextjs-waffo-pancake",
+    port: 3535,
+    payId: "waffo",
+    required: [
+      "WAFFO_MERCHANT_ID",
+      "WAFFO_PRIVATE_KEY",
+      "WAFFO_PRODUCT_ID",
+      "WAFFO_PRODUCT_LINK",
+      "WAFFO_ONE_TIME_PRODUCT_ID",
+      "WAFFO_ONE_TIME_PRODUCT_LINK",
     ],
   },
 ];

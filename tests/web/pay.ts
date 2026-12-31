@@ -153,4 +153,24 @@ async function dodo(page: Page, email: string): Promise<void> {
   await submit(page, pay);
 }
 
-export const pay = { stripe, paddle, polar, creem, dodo };
+async function waffo(page: Page, email: string): Promise<void> {
+  const card = await frameWith(page, 'input[aria-label="Card number"]');
+  await fillIfEmpty(page.locator("#co-email"), email);
+  for (const [label, value] of [
+    ["Card number", "4576750000000110"],
+    ["Expiry", "1230"],
+    ["CVV", "123"],
+  ]) {
+    const input = card.locator(`input[aria-label="${label}"]`);
+    // The form can drop keystrokes while it loads: type again until the field is complete.
+    await expect(async () => {
+      await input.clear();
+      await input.pressSequentially(value!, { delay: 40 });
+      expect((await input.inputValue()).replace(/\D/g, "")).toBe(value);
+    }).toPass({ timeout: 30_000 });
+  }
+  await fillIfEmpty(card.locator("input:visible").last(), "Test Buyer");
+  await submit(page, page.getByRole("button", { name: /^(Pay|Subscribe)/ }).first());
+}
+
+export const pay = { stripe, paddle, polar, creem, dodo, waffo };

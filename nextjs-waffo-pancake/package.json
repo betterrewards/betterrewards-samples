@@ -1,0 +1,26 @@
+{
+  "name": "nextjs-waffo-pancake",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3535",
+    "build": "next build",
+    "start": "next start --port 3535",
+    "typecheck": "next typegen && tsc --noEmit",
+    "setup": "node --env-file-if-exists=.env.local scripts/setup.mjs",
+    "instance": "../scripts/instance.sh",
+    "instance:stop": "../scripts/instance.sh down"
+  },
+  "dependencies": {
+    "@waffo/pancake-ts": "0.30.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.3.4",
+    "@types/react-dom": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

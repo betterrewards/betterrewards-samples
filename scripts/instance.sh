@@ -63,6 +63,7 @@ compose() {
   # The samples' keys share their names with the instance's settings. Passed on, they would make
   # the admin pages read-only; these providers are connected there, which also creates their webhooks.
   env -u PADDLE_API_KEY -u POLAR_ACCESS_TOKEN -u CREEM_API_KEY -u DODO_API_KEY \
+    -u WAFFO_MERCHANT_ID -u WAFFO_PRIVATE_KEY -u WAFFO_STORE_ID \
     docker compose -p "$PROJECT" -f "$MAIN_REPO/docker-compose.yml" -f "$OVERRIDE_FILE" \
     --project-directory "$MAIN_REPO" --env-file "$ENV_FILE" --profile dev-mail "$@"
 }
@@ -98,6 +99,8 @@ webhooks() {
     POLAR_ACCESS_TOKEN=$(setting POLAR_ACCESS_TOKEN nextjs-polar) \
     CREEM_API_KEY=$(setting CREEM_API_KEY nextjs-creem) \
     DODO_API_KEY=$(setting DODO_API_KEY nextjs-dodo-payments) \
+    WAFFO_MERCHANT_ID=$(setting WAFFO_MERCHANT_ID nextjs-waffo-pancake) \
+    WAFFO_PRIVATE_KEY=$(setting WAFFO_PRIVATE_KEY nextjs-waffo-pancake) \
     REVENUECAT_V2_SECRET_KEY=$(setting REVENUECAT_V2_SECRET_KEY expo-revenuecat) \
     REVENUECAT_PROJECT_ID=$(setting REVENUECAT_PROJECT_ID expo-revenuecat) \
     node "$HERE/webhooks.mjs" "$@"

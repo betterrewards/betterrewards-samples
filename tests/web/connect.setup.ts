@@ -10,6 +10,7 @@ const KEYS = [
   { id: "polar", label: "Polar access token", key: process.env.POLAR_ACCESS_TOKEN },
   { id: "creem", label: "Creem API key", key: process.env.CREEM_API_KEY },
   { id: "dodo", label: "Dodo Payments API key", key: process.env.DODO_API_KEY },
+  { id: "waffo", label: "Waffo Pancake private key", key: process.env.WAFFO_PRIVATE_KEY },
 ];
 
 test("connect the providers in the admin", async ({ page }) => {
@@ -21,6 +22,8 @@ test("connect the providers in the admin", async ({ page }) => {
       const managed = page.getByText("betterrewards created and manages this endpoint.");
       if (await managed.isVisible()) return; // connected by an earlier run
       await page.getByLabel(new RegExp(`^${label}`)).fill(key);
+      if (id === "waffo")
+        await page.getByLabel(/^Merchant ID/).fill(process.env.WAFFO_MERCHANT_ID ?? "");
       if (id === "creem") await page.getByLabel("Environment").selectOption("sandbox");
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await expect(managed).toBeVisible({ timeout: 60_000 });

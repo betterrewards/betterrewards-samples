@@ -26,8 +26,10 @@ app you report it with one more call.
 | Polar | [`nextjs-polar`](nextjs-polar) | The same |
 | Creem | [`nextjs-creem`](nextjs-creem) | The same |
 | Dodo Payments | [`nextjs-dodo-payments`](nextjs-dodo-payments) | The same |
+| Waffo Pancake | [`nextjs-waffo-pancake`](nextjs-waffo-pancake) | The same |
 
-With a payment link or Paddle's button, the script tag is all.
+With a payment link or Paddle's button, the script tag is all. Waffo Pancake's product links credit a
+partner through their discount code instead.
 
 **Mobile app** (Expo)
 
@@ -44,7 +46,7 @@ Every sample sells both, side by side, and its README starts with what differs. 
 | | What changes for a one-time payment |
 | --- | --- |
 | Stripe | A one-time price, and `mode: "payment"` |
-| Paddle, Polar, Creem, Dodo Payments | Only the price or product id |
+| Paddle, Polar, Creem, Dodo Payments, Waffo Pancake | Only the price or product id |
 | RevenueCat | The product category when you load the product |
 | App Store | `type: "in-app"` when you load and buy the product |
 | Google Play | The same, and `purchaseKind: "one_time"` in the report |

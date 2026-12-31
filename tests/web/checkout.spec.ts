@@ -34,8 +34,9 @@ async function buyAndEarn(
 ) {
   const clickId = await arriveFromAlice(page, sample);
   const section = page.getByTestId(way === "code" ? "way-1" : "way-2");
-  // Providers check that the buyer's email domain accepts mail, so example.com is refused.
-  const email = `br-sample-${sample.id}-${way}-${plan}-${Date.now().toString(36)}@mailinator.com`;
+  // Providers check that the buyer's email domain accepts mail, so example.com is refused. Waffo
+  // Pancake takes at most 64 characters for a subscription.
+  const email = `br-${sample.id}-${way}-${plan}-${Date.now().toString(36)}@mailinator.com`;
   const role = way === "code" ? "button" : "link";
   await section.getByRole(role, { name: PLANS[plan].button }).click();
   await pay[sample.payId](page, email);
@@ -53,6 +54,8 @@ for (const sample of SAMPLES) {
       test.skip(!isConfigured(sample), skipReason(sample));
       await buyAndEarn(page, sample, "code", plan);
     });
+    // A Waffo Pancake product link needs the partner's discount code: see discount.spec.ts.
+    if (sample.id === "waffo-pancake") continue;
     // Creem's payment link ends on Creem's own page (see nextjs-creem/scripts/setup.mjs).
     test(`${sample.id}: hosted link, ${plan}`, async ({ page }) => {
       test.skip(!isConfigured(sample), skipReason(sample));
